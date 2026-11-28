@@ -53,6 +53,17 @@ credits to the original authors and others who's code was not used but still con
 
 ________________
 
+## Screenshots
+
+|  |  |
+|---|---|
+| **Deed Info**<br>![Deed Info](screenshots/Deed_Info.jpg) | **Deeds in Caves**<br>![Deeds in Caves](screenshots/Deeds_in_Caves.png) |
+| **Deeds**<br>![Deeds](screenshots/Deeds.png) | **Farms**<br>![Farms](screenshots/Farms.jpg) |
+| **Players in local**<br>![Players in local](screenshots/Players_in_local.jpg) | **Prospecting limits**<br>![Prospecting limits](screenshots/Prospecting_limits.png) |
+| **Trees info**<br>![Trees info](screenshots/Trees_info.jpg) |  |
+
+________________
+
 
 ## Original README (Ago's LiveHudMap)
 
