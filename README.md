@@ -41,7 +41,7 @@ Based on the work of Ago ([LiveHudMap](https://github.com/ago1024/LiveHudMap)), 
 Snidor (1.8.6-hax-sklo).
 
 Credits : MightyPiggie for adding the Infinity maps ([fork](https://github.com/MightyPiggie/LiveHudMap)).
-Spike for fixing the deed issue.
+Spike for fixing the deed issue that was released on ([Sklotopolis forums](https://sklotopolis.freeforums.net/post/45097/thread)).
 
 Axeblade's note : Due to the way I implemented the deeds and server detection none of their code was
 used, but they should still get credit for their work.
