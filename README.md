@@ -30,6 +30,8 @@ Requires [Ago's client modloader](https://github.com/ago1024/WurmClientModLaunch
 * Close the game.
 * Download `livemap.zip` from the [releases](../../releases) and extract it into your WurmLauncher
   folder (`...\steamapps\common\Wurm Unlimited\WurmLauncher`), the same as the older versions.
+* This should not be extracted directly into the mods folder as it has files that area needed outside of the mod folder.
+* The ZIP contains the files and the subfolders as needed to be extracted next to the .exe
 * In game: `toggle livemap` opens the map. Console (F1): `livemap`, `livemap skillcheck`,
   `livemap deeds`, `livemap players on|off`, `livemap fields on|off`, `livemap warning on|off`.
 
@@ -47,8 +49,10 @@ Axeblade's note : Due to the way I implemented the deeds and server detection no
 used, but they should still get credit for their work.
 
 No licence file: the original authors keep their rights to their code. These changes are shared with
-credit, as Ago (who allowed his mods to be updated) and bdew (who allows use of his code with credit)
-permitted, and with the Sklotopolis server owner's approval.
+credits to the original authors and others who's code was not used but still contributed to keeping the mod updated.
+
+________________
+
 
 ## Original README (Ago's LiveHudMap)
 
