@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage;
 
 import com.wurmonline.client.game.NearTerrainDataBuffer;
 import com.wurmonline.mesh.Tiles.Tile;
+import org.gotti.wurmonline.clientmods.livehudmap.Skills;
 
 public class MapRendererIsometric extends AbstractSurfaceRenderer {
 	
@@ -42,7 +43,7 @@ public class MapRendererIsometric extends AbstractSurfaceRenderer {
                 final Tile tile = getTileType(x + xo, y + yo);
                 final Color color;
                 if (tile != null) {
-                    color = tile.getColor();
+                    color = Skills.shown(tile, x + xo, y + yo, px, py).getColor();   // beyond forestry range: a plain tree or bush
                 }
                 else {
                     color = Tile.TILE_DIRT.getColor();

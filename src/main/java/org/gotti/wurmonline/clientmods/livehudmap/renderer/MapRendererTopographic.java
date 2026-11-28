@@ -4,7 +4,10 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 
 import com.wurmonline.client.game.NearTerrainDataBuffer;
+import com.wurmonline.client.renderer.PickData;
+import org.gotti.wurmonline.clientmods.livehudmap.DeedData;
 import com.wurmonline.mesh.Tiles.Tile;
+import org.gotti.wurmonline.clientmods.livehudmap.Skills;
 
 public class MapRendererTopographic extends AbstractSurfaceRenderer {
 	private short interval;
@@ -39,7 +42,7 @@ public class MapRendererTopographic extends AbstractSurfaceRenderer {
 				final Tile tile = getTileType(x + xo, y + yo);
 				final Color color;
 				if (tile != null) {
-					color = tile.getColor();
+					color = Skills.shown(tile, x + xo, y + yo, px, py).getColor();   // beyond forestry range: a plain tree or bush
 				}
 				else {
 					color = Tile.TILE_DIRT.getColor();
@@ -47,6 +50,14 @@ public class MapRendererTopographic extends AbstractSurfaceRenderer {
 				int r = color.getRed();
 				int g = color.getGreen();
 				int b = color.getBlue();
+				if (!isControur && DeedData.mShowDeeds) {
+					final byte deed = DeedData.get(x + xo, y + yo);
+					if (deed == (byte) 1) {
+						g = Math.min(255, g + 40);
+					} else if (deed == (byte) 2) {
+						r = Math.min(255, r + 40);
+					}
+				}
 				if (isControur) {
 					r = 0;
 					g = 0;
@@ -86,4 +97,11 @@ public class MapRendererTopographic extends AbstractSurfaceRenderer {
 		return false;
 	}
 
+
+	@Override
+	public void pick(PickData pickData, float xMouse, float yMouse, int width, int height, int px, int py) {
+		final int ox = px + (int) (xMouse * width) - width / 2, oy = py + (int) (yMouse * height) - height / 2;
+		final Tile tile = getTileType(ox, oy);
+		if (tile != null) pickData.addText(Skills.treeHidden(tile, ox, oy, px, py) ? (tile.isBush() ? "Bush" : "Tree") : tile.getName());
+	}
 }

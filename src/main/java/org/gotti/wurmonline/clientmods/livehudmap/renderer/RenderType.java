@@ -31,13 +31,14 @@ public enum RenderType {
 			return new MapRendererCave(world.getCaveBuffer());
 		}
 		
+		/** cave view at full zoom-out: 64 tiles (was 32); the map still opens at 32 */
 		@Override
 		public int getMapSize() {
-			return 32;
+			return 64;
 		}
 	};
 
-	public static boolean highRes = false;
+	public static boolean highRes = true;
 
 	public abstract MapRenderer createMapRenderer(World world);
 	

@@ -1,0 +1,164 @@
+Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.0 ) - by Axeblade (not for redistribution until the server owner and authors agree)
+Based on Snidor's LiveHudMap 1.8.6-hax-sklo (fork of bdew's 1.8-hax of Ago's LiveHudMap).
+Every code change is in LiveMapSklo-2.0.0-changes-from-Snidor-1.8.6.diff.
+
+Based on the work of: Ago (LiveHudMap), bdew (1.8-hax), Snidor (1.8.6-hax-sklo, Sklotopolis deeds).
+Credits : MightyPiggie for adding the Infinity maps (1.8.7 fork, https://github.com/MightyPiggie/LiveHudMap).
+Spike for fixing the deed issue.
+Axeblade's note : Due to the way I implemented the deeds and server detection none of their code was
+used, but they should still get credit for their work.
+
+Deeds
+* Work again: deeds.json is read as JSON (the old reader cut the file at a fixed place and split
+  on commas, which broke when the file changed). Marked correctly on all sides (the old marking
+  was one tile short on the west and north sides).
+* The file is picked by the server you are on, Sklotopolis servers built in (Login, Liberty,
+  Novus, Caza, Old Infinity, Infinity); deeds.<server>= in livemap.properties adds/changes one.
+  The old Lib/Nov "SER" switch and servermap paths are gone. Loads in the background.
+* Shown in the Flat, Topo and Cave views; hover shows "Deed: <name>" or "(perimeter)".
+
+Players
+* Other players in local range on your layer (surface or cave), one tile big like your own red
+  dot, in the colour their name has in the Local tab: a colour the server set for the name
+  (helpers, CAs...), otherwise ally (citizens, alliance), friend, hostile, GM or dev colour,
+  otherwise white. You are always the red dot.
+* Black border on the 2 most zoomed-out levels. Hover shows the names. Not in the 3D view.
+
+Other
+* Hover in Flat and Topo views shows the name of every tile (trees, bushes, fields keep their
+  age details).
+* Cave view: one more zoom-out level, 64 tiles (opens at 32 as before).
+* Buttons: Deed and Ply, text green = on, red = off. Console: livemap, livemap deeds,
+  livemap players on|off.
+* Hover position fixed near the map edge (it used a different origin from the picture).
+
+1.8.8
+* Deed file is downloaded again every 30 minutes (deedRefreshMinutes), so deeds added, resized or
+  disbanded show once the server updates its file (up to once a day). The console "livemap" shows
+  how old the server's file is. The server sends no live deed borders; examine a tile to be sure.
+* Your own dot is drawn on top with a black border (myBorder=always|zoomedout|never).
+* Colours in livemap.properties: myColor, playerColor, allyColor, friendColor, hostileColor,
+  gmColor, devColor (empty = the game's colour), useServerNameColors, playerBorder; examples in
+  the file.
+* Trees and bushes say "harvestable" only when the server marks them as having fruit (in season),
+  not every mature tree.
+
+1.8.9
+* Warning about the deed delay: when deeds first load on a server, the Event tab says they come
+  from the web map, which is updated once a day (new, resized or disbanded deeds can be up to 24 h
+  behind; examine a tile to be sure). A shorter line when the web map publishes a new file.
+* Dot borders are the inverse (negative) colour of the dot by default (white -> black, red -> cyan);
+  myBorderColor / playerBorderColor set a fixed colour instead.
+
+1.9.0
+* The Event tab deed warning ends with how to turn it off: press F1 and type livemap warning off.
+* Console: livemap warning on|off - saved as deedWarning= in mods/livemap.properties, so it stays
+  that way after a restart.
+
+1.9.1
+* Changing server in the same session (portal, sailing over a border) is noticed every game tick,
+  also while the map window is closed: the new server's deeds.json is loaded and the Event tab
+  message comes up for it, the same as at login. (Before, this only happened while the map was
+  being drawn, so with the window closed nothing changed until it was opened.)
+* The old server's deeds are cleared at once on a change, so they never show on the new map while
+  its file downloads. A deed file that arrives late for the server you just left is still thrown away.
+* Credits: MightyPiggie's 1.8.7 fork added.
+
+1.9.2
+* Server size for ore quality (the cave map's "(xx QL)" on hover) is set by itself on login and on
+  every server change, so "serversize <n>" no longer has to be typed. Known sizes: Login 1024,
+  Liberty 4096, Novus 4096, Caza 2048, Infinity and Old Infinity 2048 (size.<server>= changes or adds
+  one). The width of the server's web map image (unlimited/<n>/mapdump-flat.png, only its first
+  bytes are read) is checked too and wins if it differs. The console shows the size set.
+  serversize <n> still works until the next server change.
+* Infinity moves: when a new Infinity opens it gets the next unlimited/<n>/ folder and the old one
+  becomes Old Infinity. infinity=auto (default) finds the newest folder with a deeds.json the first
+  time you are on an Infinity server; infinity=<n> sets it by hand. deeds.Infinity= / deeds.Old_Infinity=
+  set by hand are left alone.
+
+1.9.3
+* "file made ... ago" removed from the deed messages and the livemap status: the web map rewrites
+  deeds.json every minute and the file has no date of its own, so it always said "0 min ago".
+  The "new deed file" Event message came up again after every refresh for the same reason; now
+  it only comes up when the deeds themselves (names or borders) changed on the web map.
+* Every Event tab, console and log line of the mod starts with "Livemap Sklo mod : " and has a space
+  before and after each colon, e.g. "Livemap Sklo mod : INFO : server size 2048 for Infinity (known
+  map size)". Web addresses and clock times keep their colons; other mods' lines are not changed.
+* Known limit, not a bug: in caves the game's local range is shorter than outside (left over in the
+  PvE client from when Wurm Online had PvP), so other players' dots and names show only from a
+  shorter distance there. The Event tab says so the first time you enter a cave each session, while
+  players are shown; livemap warning off turns it off together with the deed warning.
+* Also not the map: hidden ores and rock in caves show only as far as the server sends them (your
+  prospecting skill and distance), and after your skill goes up you need to leave the cave and come
+  back for the server to send more.
+
+1.9.4
+* The deed messages and the livemap status say when the web map was made again, e.g. "(web map made
+  02:55, 4 h ago)" in your own time. It is the file time of the server's map image
+  (unlimited/<n>/mapdump-flat.png), which the web map makes once a night; deeds.json is rewritten every
+  minute and has no date. Read in the same small request as the map size check.
+* If that server's image is not found, Liberty's and then Novus' time is used (same nightly run; their
+  folders never move). mapImage.<server>= sets a full link to a server's image, for Infinity and Old
+  Infinity if it ever moves. The map size is only ever taken from the server's own image.
+
+1.9.5
+* mods/LMHDeedjsonmapping.properties (made with today's layout at the first start, if missing) says how
+  deeds.json is read, for if the web map ever changes it: the prefix and suffix around the deed list
+  (var deeds; deeds = ... ;) and the name of each field used (name, x, y, tilesNorth/South/East/West,
+  tilesPerimeter). It starts with "Do NOT edit this unless you are VERY sure, and please keep a backup
+  of the original".
+* The deed list is still read as JSON first, so commas and braces inside names and mottos can't break
+  it. entryStart / entryEnd / separator in that file are used only if the file ever stops being JSON
+  (a text reader that respects quotes).
+
+1.9.6
+* The deeds.json mapping file is now mods/livemap.config (was mods/LMHDeedjsonmapping.properties).
+  The mod loader treats every .properties file in the mods folder as a mod and the game would not
+  start with it there. Delete LMHDeedjsonmapping.properties (and any _disabled copy) from the mods
+  folder; livemap.config is made with today's layout at the next start if it is missing.
+
+1.9.7
+* Ores and trees follow your own skills, with the same limits as the server (agreed with Sklotopolis
+  staff), so the map never shows more than you could find out in game. The showHiddenOre setting is
+  gone (a showHiddenOre line in livemap.properties is ignored).
+* Range in tiles, for prospecting and forestry alike: 1 up to 20 skill, +1 per 5 skill above 20 (13 at
+  80), +1 per 2 skill above 80 (23 at 100). Partial steps round down. Diagonal steps count as 1.
+* Cave layer: ores, sandstone, rock salt, marble and slate show only within your prospecting range of
+  a mined-out tile (floor, reinforced/prepared/paved floor, cave exit or mine door; that tile is 0).
+  Further away they show as plain rock, without quality.
+* Quality on hover, within range: none below 20 prospecting; from 20 the prospecting names Poor
+  (20-29), Acceptable (30-39), Normal (40-59), Good (60-79), Very good (80-94), Utmost (95-99, and
+  staff-made 100); from 80 the actual quality.
+* Trees and bushes (flat, topo, isometric): type, age (with sprouting) and harvestable only within your
+  forestry range of you (you are 0). Further away they are drawn and named as a plain Tree or Bush.
+* Your prospecting and forestry are read at login, on a server change and every 5 minutes; the
+  console says what applies. "livemap skillcheck" checks them at once. The deed warning says so.
+
+1.9.8
+* From 20 prospecting the quality band shows its range too, e.g. "Iron ore (Normal 40-59)".
+* The skill line says "1 tile" instead of "1 tiles".
+* No double space before a colon that follows a number (e.g. "forestry 27.56 : ores").
+
+1.9.9
+* Farm fields that need you get a border (2 pixels, inside the tile; players get 1) on the flat and
+  topo maps: yellow = ripe, can be harvested; orange = not tended at its current growth stage (freshly
+  sown to almost ripe), can be tended now; brown = only weeds, crop lost. Tended, growing fields get
+  no border. From the field data the server sends your client, so only the area you have been near.
+* "Fld" button, showFields= in livemap.properties, or the console: livemap fields on|off.
+* Colours: fieldRipeColor, fieldTendColor, fieldWeedsColor (same formats as the player colours).
+* Fields follow your farming skill: border and hover details only within 5 tiles of you at 0 farming,
+  +2 tiles per 10 farming up to 90 (23 tiles), then +2 per 2 farming (33 at 100). Further away a field
+  is just "Field" with no border. Farming is read with prospecting and forestry (login, server change,
+  every 5 minutes, livemap skillcheck). fieldSkillLimits=false shows every field, for testing only.
+
+2.0.0 (first release, as a fork of Snidor's LiveHudMap on GitHub)
+* New name: "Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.0 )" in the map window title, every Event
+  tab, console and log line, the mod loader's version, and the documentation. The console commands
+  (livemap ..., toggle livemap, serversize) and the file names (livemap.jar, livemap.properties,
+  livemap.config) are unchanged. Everything from 1.9.9 is included; the 1.8.7 - 1.9.9 entries above
+  were the test versions.
+* The map window's title is just "Livemap" (the full name did not fit).
+* hiResMap=true is the default: the full 256 x 256 area instead of 128 x 128.
+* Field borders are 1 pixel at the 2 most zoomed-out levels, like the player borders (2 pixels closer in).
+* A showHiddenOre line left in an older livemap.properties does nothing (the Sklotopolis servers send no
+  hidden ores, and ores follow your prospecting); the installed copy has it removed.

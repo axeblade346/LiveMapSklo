@@ -1,6 +1,9 @@
 package org.gotti.wurmonline.clientmods.livehudmap;
 
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
@@ -12,6 +15,8 @@ import com.wurmonline.client.game.TerrainChangeListener;
 import com.wurmonline.client.game.World;
 import com.wurmonline.client.renderer.PickData;
 import com.wurmonline.client.renderer.backend.Queue;
+import com.wurmonline.client.renderer.cell.CreatureCellRenderable;
+import com.wurmonline.client.renderer.cell.PlayerCellRenderable;
 import com.wurmonline.client.renderer.cave.CaveBufferChangeListener;
 import com.wurmonline.client.renderer.gui.Renderer;
 import com.wurmonline.client.resources.textures.ImageTexture;
@@ -35,6 +40,25 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 	private int y;
 	
 	private int px = 0, py = 0;
+
+	/** other players in local range: white dots with a black ring, name on hover */
+	public static volatile boolean showPlayers = true;
+	/** farm fields marked by a border: ripe (harvest), untended (tend now), only weeds (crop lost) */
+	public static volatile boolean showFields = true;
+	public static volatile float[] fieldRipeColor = { 1.0f, 0.85f, 0.0f };   // yellow
+	public static volatile float[] fieldTendColor = { 1.0f, 0.45f, 0.0f };   // orange
+	public static volatile float[] fieldWeedsColor = { 0.45f, 0.25f, 0.05f }; // brown
+	/** field marks for the area on screen: {x, y, state} with state 1 ripe, 2 tend, 3 weeds; rebuilt at most once a second */
+	private int[][] fieldMarks = new int[0][];
+	private long fieldMarksTime = 0;
+	private int fieldMarksOx = -1, fieldMarksOy = -1, fieldMarksSz = -1;
+	/** black border: "always", "zoomedout" (the 2 most zoomed-out levels) or "never" */
+	public static volatile String myBorder = "always";
+	public static volatile String playerBorder = "zoomedout";
+	/** border colour; null = the inverse (negative) of the dot's colour */
+	public static volatile float[] myBorderColor = null;
+	public static volatile float[] playerBorderColor = null;
+	private ImageTexture dotTexture;
 	private final Method preprocessImage;
 	
 	public LiveMap(World world, int size) {
@@ -58,6 +82,12 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 	public void update(int windowX, int windowY) {
 		x = windowX;
 		y = windowY;
+
+		DeedData.checkServer(world.getServerName());
+		String notice = DeedData.takeNotice();
+		if (notice != null && world.getHud() != null) {
+			world.getHud().textMessage(":Event", 0.6f, 0.85f, 1.0f, Msg.text(notice));
+		}
 
 		PlayerPosition pos = world.getPlayer().getPos();
 		if (dirty || px != pos.getTileX() || py != pos.getTileY()) {
@@ -103,6 +133,11 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 		dirty = true;
 	}
 	
+	/** deeds were (re)loaded or switched on/off: draw the map again */
+	public void setDirty() {
+		dirty = true;
+	}
+
 	public void zoomIn() {
 		getLayer().zoomIn();
 		dirty = true;
@@ -125,7 +160,123 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 			Renderer.texturedQuadAlphaBlend(queue, texture, 1.0f, 1.0f, 1.0f, 1.0f, (float) this.x,
 					(float) this.y, (float) this.size, (float) this.size, resultX, resultY, textureScale,
 					textureScale);
+			renderPlayers(queue);
 		}
+	}
+
+	/** a player the game knows about (local range) on the layer you are on */
+	private static final class Seen {
+		final String name; final float tx, ty; final float[] color;
+		Seen(String name, float tx, float ty, float[] color) { this.name = name; this.tx = tx; this.ty = ty; this.color = color; }
+	}
+
+	private List<Seen> players() {
+		List<Seen> out = new ArrayList<>();
+		try {
+			Map<Long, CreatureCellRenderable> creatures = world.getServerConnection().getServerConnectionListener().getCreatures();
+			String me = world.getPlayer().getPlayerName();
+			boolean surface = isSurface();
+			for (CreatureCellRenderable c : new ArrayList<>(creatures.values())) {
+				if (!(c instanceof PlayerCellRenderable)) continue;
+				if ((c.getLayer() >= 0) != surface) continue;
+				String name = c.getHoverName();
+				if (name == null) name = "?";
+				String first = name.trim().split("\\s+")[0];
+				if (me != null && first.equalsIgnoreCase(me)) continue;   // you: always the red dot
+				out.add(new Seen(name, c.getXPos() / 4f, c.getYPos() / 4f, PlayerColors.get(c, first)));
+			}
+		} catch (Exception e) {
+			// creature list changing while we read it: just skip this frame
+		}
+		return out;
+	}
+
+	private void renderPlayers(Queue queue) {
+		MapLayerView layer = getLayer();
+		if (!layer.isTopDown()) return;
+		if (dotTexture == null) {
+			BufferedImage img = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+			img.setRGB(0, 0, 0xFFFFFFFF);
+			dotTexture = ImageTextureLoader.loadNowrapNearestTexture(img, false);
+		}
+		final int sz = layer.getViewSize();
+		final int ox = Math.max(0, px - sz / 2), oy = Math.max(0, py - sz / 2);
+		final float tile = (float) this.size / sz;                 // one tile = the size of your red dot
+		final boolean zoomedOut = layer.getZoom() <= 2;             // the 2 most zoomed-out levels
+		if (showFields && isSurface()) renderFields(queue, ox, oy, sz, tile, zoomedOut ? 1f : 2f);   // as thin as the player border when zoomed out
+		if (showPlayers) {
+			boolean border = border(playerBorder, zoomedOut);
+			for (Seen p : players()) {
+				dot(queue, (int) Math.floor(p.tx) - ox, (int) Math.floor(p.ty) - oy, tile, p.color, border, playerBorderColor);
+			}
+		}
+		// you, on top of everyone else (the map picture already has you as a red tile)
+		dot(queue, px - ox, py - oy, tile, PlayerColors.myColor, border(myBorder, zoomedOut), myBorderColor);
+	}
+
+	/** a field's state from its tile data: 1 ripe, 2 can be tended now, 3 only weeds, 0 nothing to do */
+	private static int fieldState(byte data) {
+		int age = com.wurmonline.mesh.FieldData.getAge(data);
+		if (age == 7) return 3;
+		if (age >= 5) return 1;
+		return com.wurmonline.mesh.FieldData.isTended(data) ? 0 : 2;
+	}
+
+	private void renderFields(Queue queue, int ox, int oy, int sz, float tile, float width) {
+		long now = System.currentTimeMillis();
+		if (now - fieldMarksTime > 1000 || ox != fieldMarksOx || oy != fieldMarksOy || sz != fieldMarksSz) {
+			List<int[]> marks = new ArrayList<>();
+			try {
+				com.wurmonline.client.game.NearTerrainDataBuffer b = world.getNearTerrainBuffer();
+				for (int y = oy; y < oy + sz; y++)
+					for (int x = ox; x < ox + sz; x++) {
+						com.wurmonline.mesh.Tiles.Tile t = com.wurmonline.mesh.Tiles.getTile(b.getRawType(x, y));
+						if (t != com.wurmonline.mesh.Tiles.Tile.TILE_FIELD && t != com.wurmonline.mesh.Tiles.Tile.TILE_FIELD2) continue;
+						int st = fieldState(b.getData(x, y));
+						if (st != 0) marks.add(new int[] { x, y, st });
+					}
+			} catch (Exception e) {
+				// terrain not ready: no marks this second
+			}
+			fieldMarks = marks.toArray(new int[0][]);
+			fieldMarksTime = now; fieldMarksOx = ox; fieldMarksOy = oy; fieldMarksSz = sz;
+		}
+		for (int[] m : fieldMarks) {
+			if (Skills.fieldHidden(m[0], m[1], px, py)) continue;   // beyond your farming range
+			float[] c = m[2] == 1 ? fieldRipeColor : m[2] == 2 ? fieldTendColor : fieldWeedsColor;
+			outline(queue, m[0] - ox, m[1] - oy, tile, c, width);
+		}
+	}
+
+	/** a border only, inside one tile, w pixels thick (players get 1) */
+	private void outline(Queue queue, int tx, int ty, float tile, float[] c, float w) {
+		float sx = tx * tile, sy = ty * tile;
+		if (sx < 0 || sy < 0 || sx + tile > this.size || sy + tile > this.size) return;
+		w = Math.min(w, tile / 2f);
+		float x0 = this.x + sx, y0 = this.y + sy;
+		Renderer.texturedQuadAlphaBlend(queue, dotTexture, c[0], c[1], c[2], 1f, x0, y0, tile, w, 0f, 0f, 1f, 1f);
+		Renderer.texturedQuadAlphaBlend(queue, dotTexture, c[0], c[1], c[2], 1f, x0, y0 + tile - w, tile, w, 0f, 0f, 1f, 1f);
+		Renderer.texturedQuadAlphaBlend(queue, dotTexture, c[0], c[1], c[2], 1f, x0, y0 + w, w, tile - 2 * w, 0f, 0f, 1f, 1f);
+		Renderer.texturedQuadAlphaBlend(queue, dotTexture, c[0], c[1], c[2], 1f, x0 + tile - w, y0 + w, w, tile - 2 * w, 0f, 0f, 1f, 1f);
+	}
+
+	private static boolean border(String setting, boolean zoomedOut) {
+		if ("always".equalsIgnoreCase(setting)) return true;
+		if ("never".equalsIgnoreCase(setting)) return false;
+		return zoomedOut;
+	}
+
+	/** one tile at tile position (tx, ty) from the map origin */
+	private void dot(Queue queue, int tx, int ty, float tile, float[] color, boolean border, float[] borderColor) {
+		float sx = tx * tile, sy = ty * tile;
+		if (sx < 0 || sy < 0 || sx + tile > this.size || sy + tile > this.size) return;
+		if (border) {
+			float[] b = borderColor != null ? borderColor : new float[] { 1f - color[0], 1f - color[1], 1f - color[2] };
+			Renderer.texturedQuadAlphaBlend(queue, dotTexture, b[0], b[1], b[2], 1f,
+					this.x + sx - 1, this.y + sy - 1, tile + 2, tile + 2, 0f, 0f, 1f, 1f);
+		}
+		Renderer.texturedQuadAlphaBlend(queue, dotTexture, color[0], color[1], color[2], 1f,
+				this.x + sx, this.y + sy, tile, tile, 0f, 0f, 1f, 1f);
 	}
 
 	@Override
@@ -139,6 +290,23 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 	}
 
 	public void pick(final PickData pickData, final float xMouse, final float yMouse) {
-		this.getLayer().pick(pickData, xMouse, yMouse);
+		MapLayerView layer = this.getLayer();
+		layer.pick(pickData, xMouse, yMouse);
+		if (!layer.isTopDown()) return;
+		final int sz = layer.getViewSize();
+		final int ox = Math.max(0, px - sz / 2), oy = Math.max(0, py - sz / 2);
+		final float mx = ox + xMouse * sz, my = oy + yMouse * sz;   // mouse in tiles
+		if (DeedData.mShowDeeds) {
+			String deed = DeedData.describe((int) mx, (int) my);
+			if (deed != null) pickData.addText("Deed: " + deed);
+		}
+		if (showPlayers) {
+			final int mtx = (int) Math.floor(mx), mty = (int) Math.floor(my);
+			final int reach = sz >= 64 ? 1 : 0;   // tiles of 4 px or less: the tiles next to the mouse count too
+			for (Seen p : players()) {
+				int tx = (int) Math.floor(p.tx), ty = (int) Math.floor(p.ty);
+				if (Math.abs(tx - mtx) <= reach && Math.abs(ty - mty) <= reach) pickData.addText(p.name);
+			}
+		}
 	}
 }

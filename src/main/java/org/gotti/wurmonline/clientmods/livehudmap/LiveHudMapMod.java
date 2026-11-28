@@ -2,13 +2,14 @@ package org.gotti.wurmonline.clientmods.livehudmap;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.StringTokenizer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import org.gotti.wurmonline.clientmods.livehudmap.renderer.MapRendererCave;
 import org.gotti.wurmonline.clientmods.livehudmap.renderer.RenderType;
 import org.gotti.wurmunlimited.modloader.ReflectionUtil;
 import org.gotti.wurmunlimited.modloader.classhooks.HookManager;
@@ -29,42 +30,182 @@ import com.wurmonline.client.settings.SavePosManager;
 
 public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Configurable, ConsoleListener {
 
+	static { Msg.initLogging(); }   // before any logger of this mod writes
 	private static Logger logger = Logger.getLogger(LiveHudMapMod.class.getName());
 	
-	private boolean hiResMap = false;
-	private boolean showHiddenOre = false;
+	private boolean hiResMap = true;   // the full 256 x 256 area by default
 	private boolean mShowDeeds = true;
-	
-	public String mMapName = "Lib";
-	
+	private boolean mShowPlayers = true;
+
 	private Object liveMap;
 	private LiveMapWindow mLiveMapWindow;
 
-	public static int serverSize = 0;
-	
-	public static String mJsonLibPath = "";
-	public static String mJsonNovPath = "";
-	public static String mCurrentJsonPath = "";
+	public static volatile int serverSize = 0;
+
+	/** Sklotopolis servers: name as the game shows it -> deeds.json (deeds.<name>= in livemap.properties) */
+	private static final String[][] SKLO_SERVERS = {
+		{ "Login",        "https://web.game.sklotopolis.com/unlimited/1/deeds.json", "1024" },
+		{ "Liberty",      "https://web.game.sklotopolis.com/unlimited/2/deeds.json", "4096" },
+		{ "Novus",        "https://web.game.sklotopolis.com/unlimited/3/deeds.json", "4096" },
+		{ "Caza",         "https://web.game.sklotopolis.com/unlimited/4/deeds.json", "2048" },
+		{ "Old Infinity", "https://web.game.sklotopolis.com/unlimited/5/deeds.json", "2048" },   // Infinity maps are always 2048
+		{ "Infinity",     "https://web.game.sklotopolis.com/unlimited/6/deeds.json", "2048" },
+	};
 
 	@Override
 	public void configure(Properties properties) {
 		hiResMap = Boolean.valueOf(properties.getProperty("hiResMap", String.valueOf(hiResMap)));
-		showHiddenOre = Boolean.valueOf(properties.getProperty("showHiddenOre", String.valueOf(showHiddenOre)));
-		mShowDeeds = Boolean.valueOf( properties.getProperty( "showDeeds", String.valueOf( mShowDeeds ) ) );
-		mMapName = properties.getProperty("defaultServer");
-		mJsonLibPath = properties.getProperty("libertyPath");
-		mJsonNovPath = properties.getProperty("novusPath");
-		
+		mShowDeeds = Boolean.valueOf(properties.getProperty("showDeeds", String.valueOf(mShowDeeds)));
+		mShowPlayers = Boolean.valueOf(properties.getProperty("showPlayers", String.valueOf(mShowPlayers)));
+
+		// deeds.<server name with _ for spaces>=address; the built-in Sklotopolis list unless set
+		Map<String, String> servers = new LinkedHashMap<>();
+		for (String[] sv : SKLO_SERVERS) servers.put(sv[0], sv[1]);
+		for (String key : properties.stringPropertyNames()) {
+			if (key.startsWith("deeds.")) {
+				servers.put(key.substring(6).replace('_', ' '), properties.getProperty(key).trim());
+			}
+		}
+		DeedData.setServers(servers);
+		// map sizes for the ore quality on the cave map (what the console command serversize sets)
+		Map<String, Integer> sizes = new LinkedHashMap<>();
+		for (String[] sv : SKLO_SERVERS) sizes.put(sv[0], Integer.valueOf(sv[2]));
+		java.util.Set<String> byHand = new java.util.HashSet<>();
+		for (String key : properties.stringPropertyNames()) {
+			if (key.startsWith("deeds.")) byHand.add(key.substring(6).replace('_', ' '));
+			if (key.startsWith("size.")) {
+				try { sizes.put(key.substring(5).replace('_', ' '), Integer.valueOf(properties.getProperty(key).trim())); }
+				catch (NumberFormatException e) { logger.log(Level.WARNING, key + " is not a number"); }
+			}
+		}
+		DeedData.setSizes(sizes, byHand);
+		Map<String, String> images = new LinkedHashMap<>();
+		for (String key : properties.stringPropertyNames())
+			if (key.startsWith("mapImage.")) images.put(key.substring(9).replace('_', ' '), properties.getProperty(key).trim());
+		DeedData.setImages(images);
+		loadDeedMapping();
+		DeedData.infinity = properties.getProperty("infinity", "auto").trim();
+		try {
+			DeedData.refreshMinutes = Integer.parseInt(properties.getProperty("deedRefreshMinutes", "30").trim());
+		} catch (NumberFormatException e) {
+			DeedData.refreshMinutes = 30;
+		}
+
+		float[] mine = PlayerColors.parse(properties.getProperty("myColor", ""));
+		PlayerColors.myColor = mine != null ? mine : new float[] { 1f, 0f, 0f };
+		PlayerColors.neutralColor = PlayerColors.parse(properties.getProperty("playerColor", ""));
+		PlayerColors.allyColor = PlayerColors.parse(properties.getProperty("allyColor", ""));
+		PlayerColors.friendColor = PlayerColors.parse(properties.getProperty("friendColor", ""));
+		PlayerColors.hostileColor = PlayerColors.parse(properties.getProperty("hostileColor", ""));
+		PlayerColors.gmColor = PlayerColors.parse(properties.getProperty("gmColor", ""));
+		PlayerColors.devColor = PlayerColors.parse(properties.getProperty("devColor", ""));
+		PlayerColors.useServerNameColors = Boolean.valueOf(properties.getProperty("useServerNameColors", "true").trim());
+		LiveMap.myBorder = properties.getProperty("myBorder", "always").trim();
+		LiveMap.playerBorder = properties.getProperty("playerBorder", "zoomedout").trim();
+		LiveMap.myBorderColor = borderColor(properties.getProperty("myBorderColor", "inverse"));
+		LiveMap.playerBorderColor = borderColor(properties.getProperty("playerBorderColor", "inverse"));
+		DeedData.mShowDeeds = mShowDeeds;
+		DeedData.warning = Boolean.valueOf(properties.getProperty("deedWarning", "true").trim());
+		LiveMap.showPlayers = mShowPlayers;
+		LiveMap.showFields = Boolean.valueOf(properties.getProperty("showFields", "true").trim());
+		Skills.fieldLimits = Boolean.valueOf(properties.getProperty("fieldSkillLimits", "true").trim());
+		float[] fc;
+		if ((fc = colorSetting(properties, "fieldRipeColor")) != null) LiveMap.fieldRipeColor = fc;
+		if ((fc = colorSetting(properties, "fieldTendColor")) != null) LiveMap.fieldTendColor = fc;
+		if ((fc = colorSetting(properties, "fieldWeedsColor")) != null) LiveMap.fieldWeedsColor = fc;
+
 		logger.log(Level.INFO, "hiResMap: " + hiResMap);
-		logger.log(Level.INFO, "showHiddenOre: " + showHiddenOre);
-		logger.log( Level.INFO, "Default Server: " + mMapName );
-		logger.log( Level.INFO, "Liberty Path: " + mJsonLibPath );
-		logger.log( Level.INFO, "Novus Path: " + mJsonNovPath );
+		logger.log(Level.INFO, "showDeeds: " + mShowDeeds + ", showPlayers: " + mShowPlayers);
+		logger.log(Level.INFO, "deed files: " + servers);
 
 		RenderType.highRes = hiResMap;
-		MapRendererCave.showHiddenOre = showHiddenOre;
-		
-		
+	}
+
+	/** mods/livemap.config: how deeds.json is read; made with today's values when it is missing */
+	private static void loadDeedMapping() {
+		java.nio.file.Path p = java.nio.file.Paths.get("mods", DeedData.MAPPING_FILE);
+		try {
+			if (!java.nio.file.Files.exists(p)) {
+				StringBuilder sb = new StringBuilder();
+				sb.append("# " + Msg.NAME + " : how the Sklotopolis web map's deeds.json is read\r\n");
+				sb.append("# Do NOT edit this unless you are VERY sure, and please keep a backup of the original.\r\n");
+				sb.append("# Only needed if the web map ever changes its deeds.json. A missing or empty line uses the value below.\r\n");
+				sb.append("#\r\n");
+				sb.append("# The file is read as JSON first, so commas and braces inside deed names and mottos can't break it.\r\n");
+				sb.append("# entryStart, entryEnd and separator are only used if the file ever stops being JSON.\r\n");
+				sb.append("# Values are used exactly as written after the = (no quotes around the whole value).\r\n\r\n");
+				String[][] notes = {
+					{ "prefix", "Text before the deed list, removed first" },
+					{ "suffix", "Text after the deed list, removed first" },
+					{ "entryStart", "The start of each deed entry" },
+					{ "entryEnd", "The end of each deed entry" },
+					{ "separator", "The separator between the parts of a deed entry" },
+					{ "name", "Mapping for the deed name (shown on hover)" },
+					{ "x", "Mapping for the deed token X location" },
+					{ "y", "Mapping for the deed token Y location" },
+					{ "north", "Mapping for the tiles from the token to the north border" },
+					{ "south", "Mapping for the tiles from the token to the south border" },
+					{ "east", "Mapping for the tiles from the token to the east border" },
+					{ "west", "Mapping for the tiles from the token to the west border" },
+					{ "perimeter", "Mapping for the perimeter width in tiles" } };
+				for (int i = 0; i < notes.length; i++) {
+					sb.append("# ").append(notes[i][1]).append("\r\n");
+					sb.append(DeedData.MAPPING_DEFAULTS[i][0]).append('=').append(DeedData.MAPPING_DEFAULTS[i][1]).append("\r\n");
+				}
+				java.nio.file.Files.write(p, sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+				logger.log(Level.INFO, "made " + p + " with today's deeds.json layout");
+			}
+			// read line by line: Properties would treat : and \\ in the values as special
+			Map<String, String> m = new LinkedHashMap<>();
+			for (String line : java.nio.file.Files.readAllLines(p, java.nio.charset.StandardCharsets.UTF_8)) {
+				String l = line.startsWith("\uFEFF") ? line.substring(1) : line;
+				if (l.trim().isEmpty() || l.trim().startsWith("#")) continue;
+				int eq = l.indexOf('=');
+				if (eq <= 0) continue;
+				m.put(l.substring(0, eq).trim(), l.substring(eq + 1));
+			}
+			DeedData.setMapping(m);
+		} catch (Exception e) {
+			logger.log(Level.WARNING, "could not read " + p + ", using the built-in deeds.json layout", e);
+		}
+	}
+
+	/** writes key=value into mods/livemap.properties (replaces the line, or adds it), keeping the rest */
+	private static boolean saveSetting(String key, String value) {
+		try {
+			java.nio.file.Path p = java.nio.file.Paths.get("mods", "livemap.properties");
+			java.util.List<String> lines = new java.util.ArrayList<>(java.nio.file.Files.readAllLines(p, java.nio.charset.StandardCharsets.UTF_8));
+			boolean found = false;
+			for (int i = 0; i < lines.size(); i++) {
+				if (lines.get(i).trim().matches(java.util.regex.Pattern.quote(key) + "\\s*=.*")) {
+					lines.set(i, key + "=" + value);
+					found = true;
+				}
+			}
+			if (!found) lines.add(key + "=" + value);
+			java.nio.file.Files.write(p, String.join("\r\n", lines).concat("\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			return true;
+		} catch (Exception e) {
+			logger.log(Level.WARNING, "could not save " + key, e);
+			return false;
+		}
+	}
+
+	/** a colour setting (same formats as myColor), or null if missing or not understood */
+	private static float[] colorSetting(Properties p, String key) {
+		String v = p.getProperty(key, "");
+		return v.trim().isEmpty() ? null : PlayerColors.parse(v);
+	}
+
+	/** "inverse" or empty = the negative of the dot's colour (null), otherwise a colour */
+	private static float[] borderColor(String v) {
+		if (v == null || v.trim().isEmpty() || v.trim().equalsIgnoreCase("inverse")) return null;
+		return PlayerColors.parse(v);
+	}
+
+	/** shown by the mod loader */
+	public String getVersion() {
+		return Msg.VERSION;
 	}
 
 	@Override
@@ -93,7 +234,75 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 					}
 				});
 
+		// colours the server gives names in the chat member lists (helpers, CAs...): used for the player dots
+		HookManager.getInstance().registerHook("com.wurmonline.client.renderer.gui.ChatPanelComponent", "changeMemberColor",
+				"(Ljava/lang/String;Ljava/lang/String;FFF)Z", new InvocationHandlerFactory() {
+
+					@Override
+					public InvocationHandler createInvocationHandler() {
+						return new InvocationHandler() {
+
+							@Override
+							public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+								Object result = method.invoke(proxy, args);
+								try {
+									PlayerColors.memberColor((String) args[0], (String) args[1], (Float) args[2], (Float) args[3], (Float) args[4]);
+								} catch (Exception e) {
+									logger.log(Level.FINE, "member colour", e);
+								}
+								return result;
+							}
+						};
+					}
+				});
+
+		// every game tick: notice a login or a change of server (portal, sailing over a border) even while the
+		// map window is closed, load that server's deeds.json and put the deed message in the Event tab
+		HookManager.getInstance().registerHook("com.wurmonline.client.renderer.gui.HeadsUpDisplay", "gameTick", "()V",
+				new InvocationHandlerFactory() {
+
+					@Override
+					public InvocationHandler createInvocationHandler() {
+						return new InvocationHandler() {
+
+							@Override
+							public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+								Object result = method.invoke(proxy, args);
+								serverTick((HeadsUpDisplay) proxy);
+								return result;
+							}
+						};
+					}
+				});
+
 		ModConsole.addConsoleListener(this);
+	}
+
+	private static volatile World gameWorld;
+	private static volatile boolean caveNoticeShown = false;
+	/** not a bug: left over in the PvE client from when Wurm Online had PvP */
+	static final String CAVE_NOTICE = "Live map: in caves the game's local range is shorter than outside (left over in the PvE client from"
+			+ " when Wurm Online had PvP), so other players' dots and names show only from a shorter distance there. This is the game, not the map.";
+
+	private static void serverTick(HeadsUpDisplay hud) {
+		try {
+			World w = gameWorld;
+			if (w == null || w.getPlayer() == null) return;
+			DeedData.checkServer(w.getServerName());
+			String notice = DeedData.takeNotice();
+			if (notice != null) hud.textMessage(":Event", 0.6f, 0.85f, 1.0f, Msg.text(notice));
+			String skills = Skills.tick(w);
+			if (skills != null) hud.consoleOutput(Msg.text(skills));
+			String size = DeedData.takeSizeNotice();
+			if (size != null) hud.consoleOutput(Msg.text(size));
+			// the first time in a cave each session: the shorter local range there is the game, not the map
+			if (!caveNoticeShown && DeedData.warning && LiveMap.showPlayers && w.getPlayerLayer() < 0) {
+				caveNoticeShown = true;
+				hud.textMessage(":Event", 0.6f, 0.85f, 1.0f, Msg.text(CAVE_NOTICE + " " + DeedData.WARNING_OFF));
+			}
+		} catch (Exception e) {
+			logger.log(Level.FINE, "server check", e);
+		}
 	}
 	
 	private void initLiveMap(HeadsUpDisplay hud) {
@@ -105,14 +314,9 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 				try {
 					World world = ReflectionUtil.getPrivateField(hud, ReflectionUtil.getField(hud.getClass(), "world"));
 		
-					mLiveMapWindow = new LiveMapWindow( world, mMapName );
+					gameWorld = world;
+					mLiveMapWindow = new LiveMapWindow(world);
 					liveMap = mLiveMapWindow;
-					setDefaultServer();
-					mLiveMapWindow.getDeedData().setJsonServer( mCurrentJsonPath );
-					mLiveMapWindow.getDeedData().setShowDeeds( mShowDeeds );
-					mLiveMapWindow.getDeedData().setLibertyPath( mJsonLibPath );;
-					mLiveMapWindow.getDeedData().setNovusPath( mJsonNovPath );
-					mLiveMapWindow.getDeedData().refreshMap();
 		
 					MainMenu mainMenu = ReflectionUtil.getPrivateField(hud, ReflectionUtil.getField(hud.getClass(), "mainMenu"));
 					mainMenu.registerComponent("Live map", mLiveMapWindow);
@@ -135,32 +339,46 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		if (string != null && string.startsWith("toggle livemap") && liveMap instanceof LiveMapWindow) {
 			((LiveMapWindow)liveMap).toggle();
 			return true;
+		} else if (string != null && string.trim().startsWith("livemap") && liveMap instanceof LiveMapWindow) {
+			// livemap deeds | livemap players on|off
+			String[] a = string.trim().toLowerCase().split("\\s+");
+			HeadsUpDisplay hud = ((LiveMapWindow) liveMap).getHud();
+			if (a.length >= 2 && a[1].equals("deeds")) {
+				DeedData.reload();
+				hud.consoleOutput(Msg.text("Live map: reloading deeds for " + DeedData.getLoadedServer() + " (" + DeedData.getStatus() + ")"));
+			} else if (a.length >= 3 && a[1].equals("warning")) {
+				DeedData.warning = a[2].equals("on");
+				boolean saved = saveSetting("deedWarning", String.valueOf(DeedData.warning));
+				hud.consoleOutput(Msg.text("Live map: deed warning " + (DeedData.warning ? "on" : "off")
+						+ (saved ? " (saved in mods/livemap.properties)" : " (could not save it; set deedWarning in mods/livemap.properties)")));
+			} else if (a.length >= 2 && a[1].equals("skillcheck")) {
+				Skills.force();
+				hud.consoleOutput(Msg.text("checking your prospecting and forestry now"));
+			} else if (a.length >= 3 && a[1].equals("fields")) {
+				LiveMap.showFields = a[2].equals("on");
+				((LiveMapWindow) liveMap).updateButtonColors();
+				hud.consoleOutput(Msg.text("farm field borders " + (LiveMap.showFields ? "shown" : "hidden")));
+			} else if (a.length >= 3 && a[1].equals("players")) {
+				LiveMap.showPlayers = a[2].equals("on");
+				((LiveMapWindow) liveMap).updateButtonColors();
+				hud.consoleOutput(Msg.text("Live map: other players " + (LiveMap.showPlayers ? "shown" : "hidden")));
+			} else {
+				hud.consoleOutput(Msg.text("Live map: server " + DeedData.getLoadedServer() + ", " + DeedData.getStatus()
+						+ ". Commands: livemap deeds (reload), livemap skillcheck, livemap players on|off, livemap fields on|off, livemap warning on|off, toggle livemap"));
+			}
+			return true;
 		} else if (string != null && string.startsWith("serversize")) {
 			final StringTokenizer tokens = new StringTokenizer(string);
 			tokens.nextToken();
 			if (tokens.hasMoreTokens()) {
 				serverSize = Integer.parseInt(tokens.nextToken(), 10);
-				((LiveMapWindow)liveMap).getHud().consoleOutput("Server size set to " + serverSize);
+				((LiveMapWindow)liveMap).getHud().consoleOutput(Msg.text("server size set to " + serverSize + " (by hand, until the next server change)"));
 			} else {
-				((LiveMapWindow)liveMap).getHud().consoleOutput("Server size required");
+				((LiveMapWindow)liveMap).getHud().consoleOutput(Msg.text("server size required, for example: serversize 2048"));
 			}
 			return true;
 		} 
 		return false;
 	}
 	
-	private void setDefaultServer()
-	{
-		logger.log(Level.INFO, mMapName);
-		if ( mMapName.contains( "Lib" ) )
-		{
-			mCurrentJsonPath = mJsonLibPath;
-			mLiveMapWindow.setServerShortcut( mMapName );
-		}
-		else if ( mMapName.contains( "Nov" ) )
-		{
-			mCurrentJsonPath = mJsonNovPath;
-			mLiveMapWindow.setServerShortcut( mMapName );
-		}
-	}
 }

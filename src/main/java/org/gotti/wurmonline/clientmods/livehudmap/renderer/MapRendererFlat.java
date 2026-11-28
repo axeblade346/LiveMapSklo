@@ -10,7 +10,9 @@ import com.wurmonline.client.game.NearTerrainDataBuffer;
 import com.wurmonline.client.renderer.PickData;
 import com.wurmonline.mesh.FieldData;
 import com.wurmonline.mesh.FoliageAge;
+import com.wurmonline.mesh.TreeData;
 import com.wurmonline.mesh.Tiles.Tile;
+import org.gotti.wurmonline.clientmods.livehudmap.Skills;
 
 public class MapRendererFlat extends AbstractSurfaceRenderer {
 	final Logger logger = Logger.getLogger( MapRendererFlat.class.getName() );
@@ -42,7 +44,7 @@ public class MapRendererFlat extends AbstractSurfaceRenderer {
 
 				final Color color;
 				if (tile != null) {
-					color = tile.getColor();
+					color = Skills.shown(tile, tx, ty, px, py).getColor();   // beyond forestry range: a plain tree or bush
 				}
 				else {
 					color = Tile.TILE_DIRT.getColor();
@@ -53,7 +55,7 @@ public class MapRendererFlat extends AbstractSurfaceRenderer {
 
 				if ( DeedData.mShowDeeds )
 				{
-					if ( DeedData.mMap[tx][ty] == (byte)1 )
+					if ( DeedData.get(tx, ty) == (byte)1 )
 					{
 						if ( g <= 215 )
 						{
@@ -64,7 +66,7 @@ public class MapRendererFlat extends AbstractSurfaceRenderer {
 							g = 255;
 						}
 					}
-					else if ( DeedData.mMap[tx][ty] == (byte)2 )
+					else if ( DeedData.get(tx, ty) == (byte)2 )
 					{
 						if ( r <= 215 )
 						{
@@ -129,19 +131,31 @@ public class MapRendererFlat extends AbstractSurfaceRenderer {
 		final int ox = px + (int)( xMouse * width ) - width / 2;
 		final int oy = py + (int)( yMouse * height ) - height / 2;
 		final Tile tile = getEffectiveTileType( ox, oy );
+		if ( tile == null ) return;
 		
 		byte lData = mBuffer.getData( ox, oy );
 		String lSuffix = " ";
 		
-		if ( isTreeorBush( tile ) ) 
+		if ( Skills.treeHidden( tile, ox, oy, px, py ) )
+		{
+			// beyond your forestry range: no type, age, sprouting or harvest
+			pickData.addText( tile.isBush() ? "Bush" : "Tree" );
+		}
+		else if ( isTreeorBush( tile ) ) 
 		{
 			FoliageAge lFoliAge = FoliageAge.getFoliageAge( lData );
 			lSuffix += lFoliAge.getAgeName();
-			if ( ( lFoliAge.getAgeId() > FoliageAge.YOUNG_FOUR.getAgeId() ) && ( lFoliAge.getAgeId() < FoliageAge.OVERAGED.getAgeId() ) && tile.usesNewData() && tile.isNormal() )
+			// the server sets the fruit bit only when the tree or bush has something to harvest now
+			if ( tile.canBearFruit() && TreeData.hasFruit( lData ) && tile.usesNewData() )
 			{
 				lSuffix += " harvestable";
 			}
 			pickData.addText( tile.getName() + lSuffix );
+		}
+		else if ( isField( tile ) && Skills.fieldHidden( ox, oy, px, py ) )
+		{
+			// beyond your farming range: no crop, growth or tending
+			pickData.addText( "Field" );
 		}
 		else if ( isField( tile ) )
 		{
@@ -151,6 +165,10 @@ public class MapRendererFlat extends AbstractSurfaceRenderer {
 				lSuffix += ", untended";
 			}
 			pickData.addText( tile.getName() + lSuffix );
+		}
+		else if ( tile != null )
+		{
+			pickData.addText( tile.getName() );
 		}
 	}
 }

@@ -22,8 +22,8 @@ public class MapLayerView {
 
 	public MapLayerView(World world, RenderType renderType) {
 		this.world = world;
-		this.zoom = 1;
 		this.type = renderType;
+		this.zoom = renderType == RenderType.CAVE ? 2 : 1;   // cave opens at 32 tiles; zoom out once for 64
 		this.renderer = this.type.createMapRenderer(world);
 	}
 	
@@ -37,6 +37,25 @@ public class MapLayerView {
 		if (zoom > 1) {
 			zoom /= 2;
 		}
+	}
+
+	/** map width in tiles at the current zoom */
+	public int getViewSize() {
+		return type.getMapSize() / zoom;
+	}
+
+	/** 1 = most zoomed out */
+	public int getZoom() {
+		return zoom;
+	}
+
+	public RenderType getType() {
+		return type;
+	}
+
+	/** top-down views, where screen position = tile position (not the tilted 3D view) */
+	public boolean isTopDown() {
+		return type != RenderType.ISOMETRIC;
 	}
 
 	public BufferedImage render(int px, int py) {
@@ -60,7 +79,8 @@ public class MapLayerView {
 	public void pick(PickData pickData, float xMouse, float yMouse) {
 		final int sz = this.type.getMapSize() / this.zoom;
 		final PlayerPosition pos = this.world.getPlayer().getPos();
-		renderer.pick(pickData, xMouse, yMouse, sz, sz, pos.getTileX(), pos.getTileY());
+		final int ox = Math.max(0, pos.getTileX() - sz / 2), oy = Math.max(0, pos.getTileY() - sz / 2);
+		renderer.pick(pickData, xMouse, yMouse, sz, sz, ox + sz / 2, oy + sz / 2);
 	}
 	
 }

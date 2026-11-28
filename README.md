@@ -1,27 +1,57 @@
-# Live HUD Map for Wurm Unlimited
+# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.0 )
+
+A Wurm Unlimited client mod: a live map of the area around you, made for the
+[Sklotopolis](https://sklotopolis.com) servers. Fork of Snidor's LiveHudMap 1.8.6-hax-sklo,
+which is bdew's 1.8-hax of Ago's LiveHudMap.
+
+Unofficial player mod by Axeblade, not made by the Sklotopolis staff.
+
+## What it does
+
+* **Deeds** from the Sklotopolis web map (deeds.json) for the server you are on, picked by itself on
+  login and when you change server (portal, sailing over a border), with the deed name on hover.
+  The web map can be up to 24 hours behind: examine a tile in game to be sure.
+* **Other players** in local range as dots in their Local tab colours, your own on top.
+* **Ores and trees follow your own skills**, with the same limits as the server, agreed with
+  Sklotopolis staff: ores within your prospecting range of a mined-out tile, quality as the
+  prospecting names (Poor … Utmost) from 20 prospecting and the actual quality from 80;
+  tree details within your forestry range.
+* **Farm fields** that are ripe, need tending or have only weeds get a coloured border, within your
+  farming range.
+* Server map size set by itself for the ore quality; tile names on hover; cave zoom out to 64 tiles.
+
+Everything is in [Livemap-Changes-by-Axeblade.txt](Livemap-Changes-by-Axeblade.txt) and the settings
+in `mods/livemap.properties`.
+
+## Installation
+
+Requires [Ago's client modloader](https://github.com/ago1024/WurmClientModLauncher/releases/latest).
+
+* Close the game.
+* Download `livemap.zip` from the [releases](../../releases) and extract it into your WurmLauncher
+  folder (`...\steamapps\common\Wurm Unlimited\WurmLauncher`), the same as the older versions.
+* In game: `toggle livemap` opens the map. Console (F1): `livemap`, `livemap skillcheck`,
+  `livemap deeds`, `livemap players on|off`, `livemap fields on|off`, `livemap warning on|off`.
+
+Do not put any other `.properties` file in the `mods` folder: the mod loader treats every one as a mod.
+
+## Credits
+
+Based on the work of Ago ([LiveHudMap](https://github.com/ago1024/LiveHudMap)), bdew (1.8-hax) and
+Snidor (1.8.6-hax-sklo).
+
+Credits : MightyPiggie for adding the Infinity maps ([fork](https://github.com/MightyPiggie/LiveHudMap)).
+Spike for fixing the deed issue.
+
+Axeblade's note : Due to the way I implemented the deeds and server detection none of their code was
+used, but they should still get credit for their work.
+
+No licence file: the original authors keep their rights to their code. These changes are shared with
+credit, as Ago (who allowed his mods to be updated) and bdew (who allows use of his code with credit)
+permitted, and with the Sklotopolis server owner's approval.
+
+## Original README (Ago's LiveHudMap)
 
 Sponsored by [Razors Edge (Ages of Urath Saga)](http://forum.wurmonline.com/index.php?/topic/133419-razors-edge-ages-of-urath-saga/) Server
 
-## Installation
-Requires [client modloader](https://github.com/ago1024/WurmClientModLauncher/releases/latest)
-
-* Download livemap.zip
-* Extract livemap.zip into client folder (the jar should land in mods/livemap/livemap.jar)
-* Enjoy
-
 ![Flat view](http://i.imgur.com/uTrcTix.png) ![3D view](http://i.imgur.com/BIOwfvm.png) ![Topgraphic view](http://i.imgur.com/oEuKg7j.png) ![Cave view](http://i.imgur.com/OChWVAh.png)
-
-## Issues
-
-* The buttons are ugly as hell
-* The 3D view may scroll out of range when walking up a high mountain
-* Your dot may end up behind a mountain in 3D view
-
-## Sklo Settings
-Set your prefered server in the property files (lib or nov)
-if you cross a server, you need new data. please open the console ingame (F1) and enter:
-servermap lib
-or
-servermap nov
-
-for your server

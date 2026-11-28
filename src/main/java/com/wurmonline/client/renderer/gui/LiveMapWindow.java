@@ -17,17 +17,17 @@ public class LiveMapWindow extends WWindow {
 	private WurmBorderPanel mainPanel;
 	private LiveMap liveMap;
 	private LiveMapView liveMapView;
-	private static String mServerShortcut = "";
-	
-	private DeedData mDeedData = new DeedData();
+	private WButton deedButton;
+	private WButton playersButton;
+	private WButton fieldsButton;
 
-	public LiveMapWindow(World world, String pServer ) {
-		super("Live map Sklo", true);
-		setTitle("Live map Sklo");
-		mServerShortcut = pServer;
-		mainPanel = new WurmBorderPanel("Live map Sklo");
+	public LiveMapWindow(World world) {
+		super("Livemap", true);   // the full name is too long for the small window's title bar
+		setTitle("Livemap");
+		mainPanel = new WurmBorderPanel("Livemap");
 
 		this.liveMap = new LiveMap(world, 256);
+		DeedData.setOnChange(this.liveMap::setDirty);
 		resizable = false;
 
 		WurmArrayPanel<WButton> buttons = new WurmArrayPanel<WButton>("Live map buttons", WurmArrayPanel.DIR_VERTICAL);
@@ -92,37 +92,49 @@ public class LiveMapWindow extends WWindow {
 			}
 		}));
 		
-		buttons.addComponent(createButton( "Deed", "Toggle Deeds" , 5, new ButtonListener() 
-		{
+		deedButton = createButton("Deed", "Show or hide deeds", 5, new ButtonListener() {
 
 			@Override
-			public void buttonPressed( WButton p0 ) 
-			{
+			public void buttonPressed(WButton p0) {
 			}
 
 			@Override
-			public void buttonClicked( WButton p0 ) 
-			{
-				mDeedData.setShowDeeds( !mDeedData.getShowDeed() );
+			public void buttonClicked(WButton p0) {
+				DeedData.mShowDeeds = !DeedData.mShowDeeds;
+				liveMap.setDirty();
+				updateButtonColors();
 			}
-		} ) );
-		
-		buttons.addComponent(createButton( "SER", "Change Server (Lib/Nov)" , 6, new ButtonListener() 
-		{
+		});
+		buttons.addComponent(deedButton);
+
+		playersButton = createButton("Ply", "Show or hide other players", 6, new ButtonListener() {
 
 			@Override
-			public void buttonPressed( WButton p0 ) 
-			{
+			public void buttonPressed(WButton p0) {
 			}
 
 			@Override
-			public void buttonClicked( WButton p0 ) 
-			{
-				changeServer();
+			public void buttonClicked(WButton p0) {
+				LiveMap.showPlayers = !LiveMap.showPlayers;
+				updateButtonColors();
 			}
-		} ) );
+		});
+		buttons.addComponent(playersButton);
 
+		fieldsButton = createButton("Fld", "Show or hide farm field borders (yellow ripe, orange needs tending, brown only weeds)", 7, new ButtonListener() {
 
+			@Override
+			public void buttonPressed(WButton p0) {
+			}
+
+			@Override
+			public void buttonClicked(WButton p0) {
+				LiveMap.showFields = !LiveMap.showFields;
+				updateButtonColors();
+			}
+		});
+		buttons.addComponent(fieldsButton);
+		updateButtonColors();
 
 		liveMapView = new LiveMapView("Live map", liveMap, 256, 256);
 
@@ -161,29 +173,19 @@ public class LiveMapWindow extends WWindow {
 		return hud;
 	}
 	
-	public DeedData getDeedData()
-	{
-		return mDeedData;
+	/** Deed / Ply text: green = on, red = off (also after the console changes them) */
+	public void updateButtonColors() {
+		if (deedButton != null) setOnOff(deedButton, DeedData.mShowDeeds);
+		if (playersButton != null) setOnOff(playersButton, LiveMap.showPlayers);
+		if (fieldsButton != null) setOnOff(fieldsButton, LiveMap.showFields);
 	}
-	
-	public void changeServer()
-	{
-		if ( mServerShortcut.contains( "Lib" ) )
-		{
-			mDeedData.setJsonServer( mDeedData.getNovusPath() );
-			mDeedData.refreshMap();
-			mServerShortcut = "Nov";
-		}
-		else if ( mServerShortcut.contains( "Nov" ) )
-		{
-			mDeedData.setJsonServer( mDeedData.getLibertyPath() );
-			mDeedData.refreshMap();
-			mServerShortcut = "Lib";
-		}
+
+	private static void setOnOff(WButton b, boolean on) {
+		if (on) b.setTextColor(0.3f, 1.0f, 0.3f);
+		else b.setTextColor(1.0f, 0.3f, 0.3f);
 	}
-	
-	public void setServerShortcut( String pServer )
-	{
-		mServerShortcut = pServer;
+
+	public LiveMap getLiveMap() {
+		return liveMap;
 	}
 }
