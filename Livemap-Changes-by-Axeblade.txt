@@ -152,8 +152,8 @@ Other
   every 5 minutes, livemap skillcheck).
 
 2.0.0 (first release, as a fork of Snidor's LiveHudMap on GitHub)
-* New name: "Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.0 )" in the map window title, every Event
-  tab, console and log line, the mod loader's version, and the documentation. The console commands
+* New name: "Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.0 )" in every Event tab, console and
+  log line, the mod loader's version, and the documentation. The console commands
   (livemap ..., toggle livemap, serversize) and the file names (livemap.jar, livemap.properties,
   livemap.config) are unchanged. Everything from 1.9.9 is included; the 1.8.7 - 1.9.9 entries above
   were the test versions.
