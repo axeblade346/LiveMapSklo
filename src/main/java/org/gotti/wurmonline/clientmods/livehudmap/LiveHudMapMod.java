@@ -108,7 +108,6 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		DeedData.warning = Boolean.valueOf(properties.getProperty("deedWarning", "true").trim());
 		LiveMap.showPlayers = mShowPlayers;
 		LiveMap.showFields = Boolean.valueOf(properties.getProperty("showFields", "true").trim());
-		Skills.fieldLimits = Boolean.valueOf(properties.getProperty("fieldSkillLimits", "true").trim());
 		float[] fc;
 		if ((fc = colorSetting(properties, "fieldRipeColor")) != null) LiveMap.fieldRipeColor = fc;
 		if ((fc = colorSetting(properties, "fieldTendColor")) != null) LiveMap.fieldTendColor = fc;

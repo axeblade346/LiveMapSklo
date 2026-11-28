@@ -17,8 +17,6 @@ public final class Skills {
 	public static volatile float prospecting = 0f;
 	public static volatile float forestry = 0f;
 	public static volatile float farming = 0f;
-	/** fieldSkillLimits=false in livemap.properties: every field the client has, whatever your farming (for testing) */
-	public static volatile boolean fieldLimits = true;
 
 	private static volatile long nextCheck = 0;
 	private static volatile boolean forced = false;
@@ -43,7 +41,7 @@ public final class Skills {
 
 	/** a field whose type, tending and growth you can't see from where you are (px, py) */
 	public static boolean fieldHidden(int x, int y, int px, int py) {
-		return fieldLimits && Math.max(Math.abs(x - px), Math.abs(y - py)) > fieldRange();
+		return Math.max(Math.abs(x - px), Math.abs(y - py)) > fieldRange();
 	}
 
 	public static int treeRange() { return range(forestry); }
@@ -125,8 +123,7 @@ public final class Skills {
 		announced = true;
 		String q = p < 20f ? "no ore quality shown (from 20 prospecting)" : p < 80f ? "ore quality shown as Poor ... Utmost (actual quality from 80 prospecting)" : "actual ore quality shown";
 		int or = oreRange(), tr = treeRange(), fr = fieldRange();
-		String fields = fieldLimits ? String.format(java.util.Locale.ROOT, "fields up to %d tiles from you", fr)
-				: "fields everywhere (fieldSkillLimits=false, for testing)";
+		String fields = String.format(java.util.Locale.ROOT, "fields up to %d tiles from you", fr);
 		return String.format(java.util.Locale.ROOT, "prospecting %.2f, forestry %.2f, farming %.2f : ores up to %d %s from an open cave tile, %s; tree details up to %d %s from you; %s",
 				p, fo, fa, or, or == 1 ? "tile" : "tiles", q, tr, tr == 1 ? "tile" : "tiles", fields);
 	}

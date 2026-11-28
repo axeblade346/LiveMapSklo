@@ -149,7 +149,7 @@ Other
 * Fields follow your farming skill: border and hover details only within 5 tiles of you at 0 farming,
   +2 tiles per 10 farming up to 90 (23 tiles), then +2 per 2 farming (33 at 100). Further away a field
   is just "Field" with no border. Farming is read with prospecting and forestry (login, server change,
-  every 5 minutes, livemap skillcheck). fieldSkillLimits=false shows every field, for testing only.
+  every 5 minutes, livemap skillcheck).
 
 2.0.0 (first release, as a fork of Snidor's LiveHudMap on GitHub)
 * New name: "Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.0 )" in the map window title, every Event
