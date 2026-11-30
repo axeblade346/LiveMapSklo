@@ -9,12 +9,12 @@ import java.util.logging.Logger;
 
 /**
  * Every Event tab, console and log line of this mod starts with the mod's name and has a space before and after
- * each colon, e.g. "Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.1 ) : INFO : server size 2048 for Infinity".
+ * each colon, e.g. "Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.2 ) : INFO : server size 2048 for Infinity".
  * Web addresses (https://) and clock times (10:32) keep their colons.
  */
 public final class Msg {
 	/** the one place for the mod's version and name */
-	public static final String VERSION = "2.0.1";
+	public static final String VERSION = "2.0.2";
 	public static final String NAME = "Livemap HUD for Sklotopolis ( SkillHax V#: " + VERSION + " )";
 	public static final String PREFIX = NAME + " : ";
 

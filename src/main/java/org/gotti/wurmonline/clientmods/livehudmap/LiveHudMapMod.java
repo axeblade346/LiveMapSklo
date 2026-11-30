@@ -209,6 +209,27 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 
 	@Override
 	public void preInit() {
+		// the mouse-over text over the map follows the map window's size (LiveMapTooltip); every other tooltip is unchanged
+		try {
+			javassist.ClassPool pool = HookManager.getInstance().getClassPool();
+			javassist.CtClass hud = pool.get("com.wurmonline.client.renderer.gui.HeadsUpDisplay");
+			hud.getDeclaredMethod("pick").insertBefore("com.wurmonline.client.renderer.gui.LiveMapTooltip.clear();");
+			javassist.CtClass renderer = pool.get("com.wurmonline.client.renderer.gui.Renderer");
+			javassist.expr.ExprEditor useMapFont = new javassist.expr.ExprEditor() {
+				@Override
+				public void edit(javassist.expr.FieldAccess f) throws javassist.CannotCompileException {
+					if (f.isReader() && "text".equals(f.getFieldName())
+							&& "com.wurmonline.client.renderer.gui.Renderer".equals(f.getClassName())) {
+						f.replace("$_ = com.wurmonline.client.renderer.gui.LiveMapTooltip.font($proceed($$));");
+					}
+				}
+			};
+			for (javassist.CtMethod m : renderer.getDeclaredMethods()) {
+				if ("renderPickData".equals(m.getName()) || "subdivide".equals(m.getName())) m.instrument(useMapFont);
+			}
+		} catch (Throwable t) {
+			logger.log(Level.WARNING, "the map's mouse-over text keeps the game's size: " + t, t);
+		}
 	}
 
 	@Override

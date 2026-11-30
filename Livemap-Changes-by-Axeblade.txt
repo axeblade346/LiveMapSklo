@@ -1,4 +1,4 @@
-Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.1 ) - by Axeblade
+Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.2 ) - by Axeblade
 Based on Snidor's LiveHudMap 1.8.6-hax-sklo (fork of bdew's 1.8-hax of Ago's LiveHudMap).
 Every code change: https://github.com/axeblade346/LiveMapSklo/compare/master...sklotopolis-2.0
 
@@ -168,3 +168,14 @@ Other
   "Field, Cotton, ripe, untended".
 * The Event tab warning now says that farming is checked every 5 minutes too, not only prospecting
   and forestry.
+
+2.0.2
+* The map window can be resized with the grip at its bottom right, like the chat window. The map stays
+  square and covers the same area at any size; the buttons and their text grow or shrink with it, and
+  the borders get thicker on a big map. Smallest 128 pixels, biggest what fits your screen. The game
+  remembers the size with the window position.
+* Zoom levels: the most zoomed-out level shows everything the client has (256 x 256 on the surface,
+  128 x 128 with hiResMap=false, 64 x 64 in caves), each step in halves it, down to 4 x 4.
+  Surface: 256, 128, 64, 32, 16, 8, 4. Caves: 64, 32, 16, 8, 4.
+* The mouse-over text over the map grows and shrinks with the window too (only over the map; every other
+  tooltip keeps the game's own size).

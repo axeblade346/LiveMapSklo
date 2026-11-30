@@ -38,6 +38,8 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 
 	private int x;
 	private int y;
+	/** part of the texture the map uses: below 1 when a view that is not a power of two is padded */
+	private float uvScale = 1f;
 	
 	private int px = 0, py = 0;
 
@@ -94,7 +96,7 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 			px = pos.getTileX();
 			py = pos.getTileY();
 			
-			image = getLayer().render(px, py);
+			image = pad(getLayer().render(px, py));
 			if (texture == null) {
 				texture = ImageTextureLoader.loadNowrapNearestTexture(image, false);
 			} else {
@@ -110,6 +112,28 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 		}
 	}
 	
+	/** textures work best at power-of-two sizes: pad other sizes and use only the map part */
+	private BufferedImage pad(BufferedImage img) {
+		int w = img.getWidth();
+		int pot = 1;
+		while (pot < w) pot <<= 1;
+		if (pot == w && img.getHeight() == w) {
+			uvScale = 1f;
+			return img;
+		}
+		BufferedImage out = new BufferedImage(pot, pot, BufferedImage.TYPE_INT_RGB);
+		java.awt.Graphics2D g = out.createGraphics();
+		g.drawImage(img, 0, 0, null);
+		g.dispose();
+		uvScale = w / (float) pot;
+		return out;
+	}
+
+	/** the map's size on screen in pixels (the window can be resized); it covers the same area at any size */
+	public void setSize(int size) {
+		this.size = Math.max(1, size);
+	}
+
 	private MapLayerView getLayer() {
 		if (isSurface()) {
 			return surface;
@@ -158,8 +182,8 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 
 		if (texture != null) {
 			Renderer.texturedQuadAlphaBlend(queue, texture, 1.0f, 1.0f, 1.0f, 1.0f, (float) this.x,
-					(float) this.y, (float) this.size, (float) this.size, resultX, resultY, textureScale,
-					textureScale);
+					(float) this.y, (float) this.size, (float) this.size, resultX, resultY, textureScale * uvScale,
+					textureScale * uvScale);
 			renderPlayers(queue);
 		}
 	}
@@ -203,7 +227,7 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 		final int ox = Math.max(0, px - sz / 2), oy = Math.max(0, py - sz / 2);
 		final float tile = (float) this.size / sz;                 // one tile = the size of your red dot
 		final boolean zoomedOut = layer.getZoom() <= 2;             // the 2 most zoomed-out levels
-		if (showFields && isSurface()) renderFields(queue, ox, oy, sz, tile, zoomedOut ? 1f : 2f);   // as thin as the player border when zoomed out
+		if (showFields && isSurface()) renderFields(queue, ox, oy, sz, tile, (zoomedOut ? 1f : 2f) * line());   // as thin as the player border when zoomed out
 		if (showPlayers) {
 			boolean border = border(playerBorder, zoomedOut);
 			for (Seen p : players()) {
@@ -251,13 +275,18 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 	/** a border only, inside one tile, w pixels thick (players get 1) */
 	private void outline(Queue queue, int tx, int ty, float tile, float[] c, float w) {
 		float sx = tx * tile, sy = ty * tile;
-		if (sx < 0 || sy < 0 || sx + tile > this.size || sy + tile > this.size) return;
+		if (sx < 0 || sy < 0 || sx + tile > this.size + 0.5f || sy + tile > this.size + 0.5f) return;
 		w = Math.min(w, tile / 2f);
 		float x0 = this.x + sx, y0 = this.y + sy;
 		Renderer.texturedQuadAlphaBlend(queue, dotTexture, c[0], c[1], c[2], 1f, x0, y0, tile, w, 0f, 0f, 1f, 1f);
 		Renderer.texturedQuadAlphaBlend(queue, dotTexture, c[0], c[1], c[2], 1f, x0, y0 + tile - w, tile, w, 0f, 0f, 1f, 1f);
 		Renderer.texturedQuadAlphaBlend(queue, dotTexture, c[0], c[1], c[2], 1f, x0, y0 + w, w, tile - 2 * w, 0f, 0f, 1f, 1f);
 		Renderer.texturedQuadAlphaBlend(queue, dotTexture, c[0], c[1], c[2], 1f, x0 + tile - w, y0 + w, w, tile - 2 * w, 0f, 0f, 1f, 1f);
+	}
+
+	/** border thickness: 1 pixel at the normal 256-pixel map, thicker on a bigger map */
+	private float line() {
+		return Math.max(1f, Math.round(this.size / 256f));
 	}
 
 	private static boolean border(String setting, boolean zoomedOut) {
@@ -269,11 +298,11 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 	/** one tile at tile position (tx, ty) from the map origin */
 	private void dot(Queue queue, int tx, int ty, float tile, float[] color, boolean border, float[] borderColor) {
 		float sx = tx * tile, sy = ty * tile;
-		if (sx < 0 || sy < 0 || sx + tile > this.size || sy + tile > this.size) return;
+		if (sx < 0 || sy < 0 || sx + tile > this.size + 0.5f || sy + tile > this.size + 0.5f) return;
 		if (border) {
 			float[] b = borderColor != null ? borderColor : new float[] { 1f - color[0], 1f - color[1], 1f - color[2] };
 			Renderer.texturedQuadAlphaBlend(queue, dotTexture, b[0], b[1], b[2], 1f,
-					this.x + sx - 1, this.y + sy - 1, tile + 2, tile + 2, 0f, 0f, 1f, 1f);
+					this.x + sx - line(), this.y + sy - line(), tile + 2 * line(), tile + 2 * line(), 0f, 0f, 1f, 1f);
 		}
 		Renderer.texturedQuadAlphaBlend(queue, dotTexture, color[0], color[1], color[2], 1f,
 				this.x + sx, this.y + sy, tile, tile, 0f, 0f, 1f, 1f);
