@@ -30,7 +30,7 @@ Requires [Ago's client modloader](https://github.com/ago1024/WurmClientModLaunch
 * Close the game.
 * Download `livemap.zip` from the [releases](../../releases) and extract it into your WurmLauncher
   folder (`...\steamapps\common\Wurm Unlimited\WurmLauncher`), the same as the older versions.
-* This should not be extracted directly into the mods folder as it has files that area needed outside of the mod folder.
+* This should not be extracted directly into the mods folder as it has files that are needed outside of the mod folder.
 * The ZIP contains the files and the subfolders as needed to be extracted next to the .exe
 * In game: `toggle livemap` opens the map. Console (F1): `livemap`, `livemap skillcheck`,
   `livemap deeds`, `livemap players on|off`, `livemap fields on|off`, `livemap warning on|off`.
