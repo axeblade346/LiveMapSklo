@@ -144,13 +144,13 @@ public class MapRendererFlat extends AbstractSurfaceRenderer {
 		else if ( isTreeorBush( tile ) ) 
 		{
 			FoliageAge lFoliAge = FoliageAge.getFoliageAge( lData );
-			lSuffix += lFoliAge.getAgeName();
+			lSuffix += ", " + lFoliAge.getAgeName();
 			// the server sets the fruit bit only when the tree or bush has something to harvest now
 			if ( tile.canBearFruit() && TreeData.hasFruit( lData ) && tile.usesNewData() )
 			{
-				lSuffix += " harvestable";
+				lSuffix += ", harvestable";
 			}
-			pickData.addText( tile.getName() + lSuffix );
+			pickData.addText( tile.getName() + lSuffix.substring( 1 ) );
 		}
 		else if ( isField( tile ) && Skills.fieldHidden( ox, oy, px, py ) )
 		{
@@ -159,12 +159,12 @@ public class MapRendererFlat extends AbstractSurfaceRenderer {
 		}
 		else if ( isField( tile ) )
 		{
-			lSuffix += FieldData.getTypeName( tile, lData ) + ", " + FieldData.getAgeName( lData );
+			lSuffix += ", " + FieldData.getTypeName( tile, lData ) + ", " + FieldData.getAgeName( lData );
 			if ( !FieldData.isTended( lData) )
 			{
 				lSuffix += ", untended";
 			}
-			pickData.addText( tile.getName() + lSuffix );
+			pickData.addText( tile.getName() + lSuffix.substring( 1 ) );
 		}
 		else if ( tile != null )
 		{

@@ -1,4 +1,4 @@
-# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.0 )
+# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.1 )
 
 A Wurm Unlimited client mod: a live map of the area around you, made for the
 [Sklotopolis](https://sklotopolis.com) servers. Fork of Snidor's LiveHudMap 1.8.6-hax-sklo,

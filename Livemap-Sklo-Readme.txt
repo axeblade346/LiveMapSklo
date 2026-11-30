@@ -1,4 +1,4 @@
-Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.0 ) - by Axeblade
+Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.1 ) - by Axeblade
 A fork of Snidor's LiveHudMap 1.8.6-hax-sklo (bdew's 1.8-hax of Ago's LiveHudMap).
 Based on the work of Ago, bdew and Snidor.
 Credits : MightyPiggie for adding the Infinity maps. Spike for fixing the deed issue.

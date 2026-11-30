@@ -56,7 +56,7 @@ public class DeedData {
 	private static volatile String notice = null;
 	/** the Event tab warning about the web map delay (deedWarning= / console: livemap warning on|off) */
 	public static volatile boolean warning = true;
-	public static final String SKILL_NOTE = "Ore and tree information and range are updated by checking your prospecting and forestry skills every 5 minutes."
+	public static final String SKILL_NOTE = "Ore, tree and field information and range are updated by checking your prospecting, forestry and farming skills every 5 minutes."
 			+ " To force the mod to check them between the built-in checks, open the console by pressing F1 and type in: livemap skillcheck.";
 	public static final String WARNING_OFF = "To turn off this warning, press F1 to open the game console window and type in: livemap warning off";
 	private static volatile String noticeServer = "";

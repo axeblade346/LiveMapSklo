@@ -1,6 +1,6 @@
-Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.0 ) - by Axeblade (not for redistribution until the server owner and authors agree)
+Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.1 ) - by Axeblade
 Based on Snidor's LiveHudMap 1.8.6-hax-sklo (fork of bdew's 1.8-hax of Ago's LiveHudMap).
-Every code change is in LiveMapSklo-2.0.0-changes-from-Snidor-1.8.6.diff.
+Every code change: https://github.com/axeblade346/LiveMapSklo/compare/master...sklotopolis-2.0
 
 Based on the work of: Ago (LiveHudMap), bdew (1.8-hax), Snidor (1.8.6-hax-sklo, Sklotopolis deeds).
 Credits : MightyPiggie for adding the Infinity maps (1.8.7 fork, https://github.com/MightyPiggie/LiveHudMap).
@@ -162,3 +162,9 @@ Other
 * Field borders are 1 pixel at the 2 most zoomed-out levels, like the player borders (2 pixels closer in).
 * A showHiddenOre line left in an older livemap.properties does nothing (the Sklotopolis servers send no
   hidden ores, and ores follow your prospecting); the installed copy has it removed.
+
+2.0.1
+* Mouse over: the details are separated by commas, e.g. "Orange tree, young, harvestable" and
+  "Field, Cotton, ripe, untended".
+* The Event tab warning now says that farming is checked every 5 minutes too, not only prospecting
+  and forestry.
