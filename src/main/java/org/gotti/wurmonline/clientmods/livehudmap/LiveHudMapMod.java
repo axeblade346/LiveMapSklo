@@ -108,6 +108,7 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		DeedData.warning = Boolean.valueOf(properties.getProperty("deedWarning", "true").trim());
 		LiveMap.showPlayers = mShowPlayers;
 		LiveMap.showFields = Boolean.valueOf(properties.getProperty("showFields", "true").trim());
+		CaveHeights.enabled = Boolean.valueOf(properties.getProperty("caveHeights", "true").trim());
 		float[] fc;
 		if ((fc = colorSetting(properties, "fieldRipeColor")) != null) LiveMap.fieldRipeColor = fc;
 		if ((fc = colorSetting(properties, "fieldTendColor")) != null) LiveMap.fieldTendColor = fc;
@@ -229,6 +230,14 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 			}
 		} catch (Throwable t) {
 			logger.log(Level.WARNING, "the map's mouse-over text keeps the game's size: " + t, t);
+		}
+		// cave ceiling heights in the ceiling's mouse-over (CaveHeights)
+		try {
+			javassist.CtClass picker = HookManager.getInstance().getClassPool().get("com.wurmonline.client.renderer.cave.CaveWallPicker");
+			picker.getDeclaredMethod("getHoverDescription").insertAfter(
+					"org.gotti.wurmonline.clientmods.livehudmap.CaveHeights.describe($1, world, x, y, wallSide);");
+		} catch (Throwable t) {
+			logger.log(Level.WARNING, "cave ceiling heights are not shown: " + t, t);
 		}
 	}
 
@@ -378,13 +387,18 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 				LiveMap.showFields = a[2].equals("on");
 				((LiveMapWindow) liveMap).updateButtonColors();
 				hud.consoleOutput(Msg.text("farm field borders " + (LiveMap.showFields ? "shown" : "hidden")));
+			} else if (a.length >= 3 && a[1].equals("caveheights")) {
+				CaveHeights.enabled = a[2].equals("on");
+				boolean saved = saveSetting("caveHeights", String.valueOf(CaveHeights.enabled));
+				hud.consoleOutput(Msg.text("Live map: cave ceiling heights " + (CaveHeights.enabled ? "on" : "off")
+						+ (saved ? " (saved in mods/livemap.properties)" : " (could not save it; set caveHeights in mods/livemap.properties)")));
 			} else if (a.length >= 3 && a[1].equals("players")) {
 				LiveMap.showPlayers = a[2].equals("on");
 				((LiveMapWindow) liveMap).updateButtonColors();
 				hud.consoleOutput(Msg.text("Live map: other players " + (LiveMap.showPlayers ? "shown" : "hidden")));
 			} else {
 				hud.consoleOutput(Msg.text("Live map: server " + DeedData.getLoadedServer() + ", " + DeedData.getStatus()
-						+ ". Commands: livemap deeds (reload), livemap skillcheck, livemap players on|off, livemap fields on|off, livemap warning on|off, toggle livemap"));
+						+ ". Commands: livemap deeds (reload), livemap skillcheck, livemap players on|off, livemap fields on|off, livemap warning on|off, livemap caveheights on|off, toggle livemap"));
 			}
 			return true;
 		} else if (string != null && string.startsWith("serversize")) {

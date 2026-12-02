@@ -1,4 +1,4 @@
-# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.2 )
+# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.3 )
 
 A Wurm Unlimited client mod: a live map of the area around you, made for the
 [Sklotopolis](https://sklotopolis.com) servers. Fork of Snidor's LiveHudMap 1.8.6-hax-sklo,
@@ -18,6 +18,8 @@ Unofficial player mod by Axeblade, not made by the Sklotopolis staff.
   tree details within your forestry range.
 * **Farm fields** that are ripe, need tending or have only weeds get a coloured border, within your
   farming range.
+* **Cave ceiling heights**: hovering a cave ceiling shows its 4 corner heights, how high each corner is
+  above the floor and the slope of each border, which the game itself never shows.
 * Server map size set by itself for the ore quality; tile names on hover; cave zoom out to 64 tiles.
 
 Everything is in [Livemap-Changes-by-Axeblade.txt](Livemap-Changes-by-Axeblade.txt) and the settings
@@ -33,7 +35,7 @@ Requires [Ago's client modloader](https://github.com/ago1024/WurmClientModLaunch
 * This should not be extracted directly into the mods folder as it has files that are needed outside of the mod folder.
 * The ZIP contains the files and the subfolders as needed to be extracted next to the .exe
 * In game: `toggle livemap` opens the map. Console (F1): `livemap`, `livemap skillcheck`,
-  `livemap deeds`, `livemap players on|off`, `livemap fields on|off`, `livemap warning on|off`.
+  `livemap deeds`, `livemap players on|off`, `livemap fields on|off`, `livemap warning on|off`, `livemap caveheights on|off`.
 
 Do not put any other `.properties` file in the `mods` folder: the mod loader treats every one as a mod.
 
@@ -60,7 +62,7 @@ ________________
 | **Deed Info**<br>![Deed Info](screenshots/Deed_Info.jpg) | **Deeds in Caves**<br>![Deeds in Caves](screenshots/Deeds_in_Caves.png) |
 | **Deeds**<br>![Deeds](screenshots/Deeds.png) | **Farms**<br>![Farms](screenshots/Farms.jpg) |
 | **Players in local**<br>![Players in local](screenshots/Players_in_local.jpg) | **Prospecting limits**<br>![Prospecting limits](screenshots/Prospecting_limits.png) |
-| **Trees info**<br>![Trees info](screenshots/Trees_info.jpg) |  |
+| **Trees info**<br>![Trees info](screenshots/Trees_info.jpg) | **Cave ceiling**<br>![Cave ceiling](screenshots/Cave_Ceiling_info.jpg) |
 
 ________________
 

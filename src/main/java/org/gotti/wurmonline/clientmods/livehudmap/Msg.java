@@ -14,7 +14,7 @@ import java.util.logging.Logger;
  */
 public final class Msg {
 	/** the one place for the mod's version and name */
-	public static final String VERSION = "2.0.2";
+	public static final String VERSION = "2.0.3";
 	public static final String NAME = "Livemap HUD for Sklotopolis ( SkillHax V#: " + VERSION + " )";
 	public static final String PREFIX = NAME + " : ";
 
