@@ -91,28 +91,28 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 			DeedData.refreshMinutes = 30;
 		}
 
-		float[] mine = PlayerColors.parse(properties.getProperty("myColor", ""));
+		float[] mine = PlayerColors.parse(colourProp(properties, "myColour", ""));
 		PlayerColors.myColor = mine != null ? mine : new float[] { 1f, 0f, 0f };
-		PlayerColors.neutralColor = PlayerColors.parse(properties.getProperty("playerColor", ""));
-		PlayerColors.allyColor = PlayerColors.parse(properties.getProperty("allyColor", ""));
-		PlayerColors.friendColor = PlayerColors.parse(properties.getProperty("friendColor", ""));
-		PlayerColors.hostileColor = PlayerColors.parse(properties.getProperty("hostileColor", ""));
-		PlayerColors.gmColor = PlayerColors.parse(properties.getProperty("gmColor", ""));
-		PlayerColors.devColor = PlayerColors.parse(properties.getProperty("devColor", ""));
-		PlayerColors.useServerNameColors = Boolean.valueOf(properties.getProperty("useServerNameColors", "true").trim());
+		PlayerColors.neutralColor = PlayerColors.parse(colourProp(properties, "playerColour", ""));
+		PlayerColors.allyColor = PlayerColors.parse(colourProp(properties, "allyColour", ""));
+		PlayerColors.friendColor = PlayerColors.parse(colourProp(properties, "friendColour", ""));
+		PlayerColors.hostileColor = PlayerColors.parse(colourProp(properties, "hostileColour", ""));
+		PlayerColors.gmColor = PlayerColors.parse(colourProp(properties, "gmColour", ""));
+		PlayerColors.devColor = PlayerColors.parse(colourProp(properties, "devColour", ""));
+		PlayerColors.useServerNameColors = Boolean.valueOf(colourProp(properties, "useServerNameColours", "true").trim());
 		LiveMap.myBorder = properties.getProperty("myBorder", "always").trim();
 		LiveMap.playerBorder = properties.getProperty("playerBorder", "zoomedout").trim();
-		LiveMap.myBorderColor = borderColor(properties.getProperty("myBorderColor", "inverse"));
-		LiveMap.playerBorderColor = borderColor(properties.getProperty("playerBorderColor", "inverse"));
+		LiveMap.myBorderColor = borderColour(colourProp(properties, "myBorderColour", "inverse"));
+		LiveMap.playerBorderColor = borderColour(colourProp(properties, "playerBorderColour", "inverse"));
 		DeedData.mShowDeeds = mShowDeeds;
 		DeedData.warning = Boolean.valueOf(properties.getProperty("deedWarning", "true").trim());
 		LiveMap.showPlayers = mShowPlayers;
 		LiveMap.showFields = Boolean.valueOf(properties.getProperty("showFields", "true").trim());
 		CaveHeights.enabled = Boolean.valueOf(properties.getProperty("caveHeights", "true").trim());
 		float[] fc;
-		if ((fc = colorSetting(properties, "fieldRipeColor")) != null) LiveMap.fieldRipeColor = fc;
-		if ((fc = colorSetting(properties, "fieldTendColor")) != null) LiveMap.fieldTendColor = fc;
-		if ((fc = colorSetting(properties, "fieldWeedsColor")) != null) LiveMap.fieldWeedsColor = fc;
+		if ((fc = colourSetting(properties, "fieldRipeColour")) != null) LiveMap.fieldRipeColor = fc;
+		if ((fc = colourSetting(properties, "fieldTendColour")) != null) LiveMap.fieldTendColor = fc;
+		if ((fc = colourSetting(properties, "fieldWeedsColour")) != null) LiveMap.fieldWeedsColor = fc;
 
 		logger.log(Level.INFO, "hiResMap: " + hiResMap);
 		logger.log(Level.INFO, "showDeeds: " + mShowDeeds + ", showPlayers: " + mShowPlayers);
@@ -191,14 +191,21 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		}
 	}
 
-	/** a colour setting (same formats as myColor), or null if missing or not understood */
-	private static float[] colorSetting(Properties p, String key) {
-		String v = p.getProperty(key, "");
+	/** a colour setting (same formats as myColour), or null if missing or not understood */
+	private static float[] colourSetting(Properties p, String key) {
+		String v = colourProp(p, key, "");
 		return v.trim().isEmpty() ? null : PlayerColors.parse(v);
 	}
 
+	/** a ...Colour setting; files from before 2.0.4 used the American ...Color names, which are still read */
+	private static String colourProp(Properties p, String key, String def) {
+		String v = p.getProperty(key);
+		if (v == null) v = p.getProperty(key.replace("Colour", "Color"));
+		return v == null ? def : v;
+	}
+
 	/** "inverse" or empty = the negative of the dot's colour (null), otherwise a colour */
-	private static float[] borderColor(String v) {
+	private static float[] borderColour(String v) {
 		if (v == null || v.trim().isEmpty() || v.trim().equalsIgnoreCase("inverse")) return null;
 		return PlayerColors.parse(v);
 	}
@@ -307,10 +314,21 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		ModConsole.addConsoleListener(this);
 	}
 
+	/**
+	 * One form for every setting the console changes, the same as the Live map options window:
+	 * "showFields : on (until you log out)", "caveHeights : off (saved in mods/livemap.properties)".
+	 * saved: true = written to the file, false = could not be written, null = this command doesn't save it.
+	 */
+	static String setting(String key, boolean on, Boolean saved) {
+		String tail = saved == null ? " (until you log out; set " + key + " in mods/livemap.properties to keep it)"
+				: saved ? " (saved in mods/livemap.properties)" : " (could not save it; set " + key + " in mods/livemap.properties)";
+		return key + " : " + (on ? "on" : "off") + tail;
+	}
+
 	private static volatile World gameWorld;
 	private static volatile boolean caveNoticeShown = false;
 	/** not a bug: left over in the PvE client from when Wurm Online had PvP */
-	static final String CAVE_NOTICE = "Live map: in caves the game's local range is shorter than outside (left over in the PvE client from"
+	static final String CAVE_NOTICE = "In caves the game's local range is shorter than outside (left over in the PvE client from"
 			+ " when Wurm Online had PvP), so other players' dots and names show only from a shorter distance there. This is the game, not the map.";
 
 	private static void serverTick(HeadsUpDisplay hud) {
@@ -374,30 +392,28 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 			HeadsUpDisplay hud = ((LiveMapWindow) liveMap).getHud();
 			if (a.length >= 2 && a[1].equals("deeds")) {
 				DeedData.reload();
-				hud.consoleOutput(Msg.text("Live map: reloading deeds for " + DeedData.getLoadedServer() + " (" + DeedData.getStatus() + ")"));
+				hud.consoleOutput(Msg.text("reloading deeds for " + DeedData.getLoadedServer() + " (" + DeedData.getStatus() + ")"));
 			} else if (a.length >= 3 && a[1].equals("warning")) {
 				DeedData.warning = a[2].equals("on");
 				boolean saved = saveSetting("deedWarning", String.valueOf(DeedData.warning));
-				hud.consoleOutput(Msg.text("Live map: deed warning " + (DeedData.warning ? "on" : "off")
-						+ (saved ? " (saved in mods/livemap.properties)" : " (could not save it; set deedWarning in mods/livemap.properties)")));
+				hud.consoleOutput(Msg.text(setting("deedWarning", DeedData.warning, saved)));
 			} else if (a.length >= 2 && a[1].equals("skillcheck")) {
 				Skills.force();
 				hud.consoleOutput(Msg.text("checking your prospecting and forestry now"));
 			} else if (a.length >= 3 && a[1].equals("fields")) {
 				LiveMap.showFields = a[2].equals("on");
 				((LiveMapWindow) liveMap).updateButtonColors();
-				hud.consoleOutput(Msg.text("farm field borders " + (LiveMap.showFields ? "shown" : "hidden")));
+				hud.consoleOutput(Msg.text(setting("showFields", LiveMap.showFields, null)));
 			} else if (a.length >= 3 && a[1].equals("caveheights")) {
 				CaveHeights.enabled = a[2].equals("on");
 				boolean saved = saveSetting("caveHeights", String.valueOf(CaveHeights.enabled));
-				hud.consoleOutput(Msg.text("Live map: cave ceiling heights " + (CaveHeights.enabled ? "on" : "off")
-						+ (saved ? " (saved in mods/livemap.properties)" : " (could not save it; set caveHeights in mods/livemap.properties)")));
+				hud.consoleOutput(Msg.text(setting("caveHeights", CaveHeights.enabled, saved)));
 			} else if (a.length >= 3 && a[1].equals("players")) {
 				LiveMap.showPlayers = a[2].equals("on");
 				((LiveMapWindow) liveMap).updateButtonColors();
-				hud.consoleOutput(Msg.text("Live map: other players " + (LiveMap.showPlayers ? "shown" : "hidden")));
+				hud.consoleOutput(Msg.text(setting("showPlayers", LiveMap.showPlayers, null)));
 			} else {
-				hud.consoleOutput(Msg.text("Live map: server " + DeedData.getLoadedServer() + ", " + DeedData.getStatus()
+				hud.consoleOutput(Msg.text("server " + DeedData.getLoadedServer() + ", " + DeedData.getStatus()
 						+ ". Commands: livemap deeds (reload), livemap skillcheck, livemap players on|off, livemap fields on|off, livemap warning on|off, livemap caveheights on|off, toggle livemap"));
 			}
 			return true;
@@ -406,9 +422,9 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 			tokens.nextToken();
 			if (tokens.hasMoreTokens()) {
 				serverSize = Integer.parseInt(tokens.nextToken(), 10);
-				((LiveMapWindow)liveMap).getHud().consoleOutput(Msg.text("server size set to " + serverSize + " (by hand, until the next server change)"));
+				((LiveMapWindow)liveMap).getHud().consoleOutput(Msg.text("serversize : " + serverSize + " (set by hand, until the next server change)"));
 			} else {
-				((LiveMapWindow)liveMap).getHud().consoleOutput(Msg.text("server size required, for example: serversize 2048"));
+				((LiveMapWindow)liveMap).getHud().consoleOutput(Msg.text("serversize : a size is needed, for example serversize 2048"));
 			}
 			return true;
 		} 

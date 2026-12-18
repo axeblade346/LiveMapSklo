@@ -98,7 +98,7 @@ public class DeedData {
 	private static void setServerSize(int size, String serverName, String from) {
 		if (size <= 0 || size == LiveHudMapMod.serverSize) return;
 		LiveHudMapMod.serverSize = size;
-		sizeNotice = "Live map: server size set to " + size + " for " + serverName + " (" + from + "), ore quality shows on the cave map."
+		sizeNotice = "serversize : " + size + " for " + serverName + " (" + from + "), ore quality shows on the cave map."
 				+ " The console command serversize <n> still works until the next server change.";
 		logger.log(Level.INFO, "server size " + size + " for " + serverName + " (" + from + ")");
 	}
@@ -297,11 +297,11 @@ public class DeedData {
 				if (!warning) {
 					// switched off by the player
 				} else if (!serverName.equals(noticeServer)) {
-					notice = "Live map: " + list.size() + " deeds on " + serverName + " from the Sklotopolis web map" + madeText() + "."
+					notice = list.size() + " deeds on " + serverName + " from the Sklotopolis web map" + madeText() + "."
 							+ " The web map is updated once a day, so new, resized or disbanded deeds can be up to 24 hours behind."
 							+ " Examine a tile in game to be sure. " + SKILL_NOTE + " " + WARNING_OFF;
 				} else if (!key.equals(noticeDeedsKey)) {
-					notice = "Live map: the deeds on the web map changed for " + serverName + " (" + list.size() + " deeds)" + madeText() + ". " + WARNING_OFF;
+					notice = "The deeds on the web map changed for " + serverName + " (" + list.size() + " deeds)" + madeText() + ". " + WARNING_OFF;
 				}
 				noticeServer = serverName;
 				noticeDeedsKey = key;

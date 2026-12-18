@@ -1,4 +1,4 @@
-Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.3 ) - by Axeblade
+Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.4 ) - by Axeblade
 Based on Snidor's LiveHudMap 1.8.6-hax-sklo (fork of bdew's 1.8-hax of Ago's LiveHudMap).
 Every code change: https://github.com/axeblade346/LiveMapSklo/compare/master...sklotopolis-2.0
 
@@ -182,3 +182,13 @@ Other
 
 2.0.3
 * Added cave ceiling heights.
+
+2.0.4
+* British spelling everywhere: the colour settings are now myColour, playerColour, allyColour,
+  friendColour, hostileColour, gmColour, devColour, useServerNameColours, myBorderColour,
+  playerBorderColour, fieldRipeColour, fieldTendColour and fieldWeedsColour. Files with the older
+  ...Color names still work (they are read when the ...Colour line is missing).
+* Colour formats are written as #HEX_Colour, HEX_Colour or R,G,B.
+* Console answers for settings all look the same: "<setting> : on|off (saved in mods/livemap.properties)"
+  or "(until you log out; ...)", e.g. "showFields : on", "deedWarning : off", "serversize : 2048".
+* For the optional Live map options window (livemapgui 1.1).

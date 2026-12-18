@@ -1,0 +1,3 @@
+classname=livemapgui.LivemapGuiMod
+classpath=livemapgui.jar
+sharedClassLoader=true

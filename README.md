@@ -1,4 +1,4 @@
-# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.3 )
+# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.4 )
 
 A Wurm Unlimited client mod: a live map of the area around you, made for the
 [Sklotopolis](https://sklotopolis.com) servers. Fork of Snidor's LiveHudMap 1.8.6-hax-sklo,
@@ -38,6 +38,19 @@ Requires [Ago's client modloader](https://github.com/ago1024/WurmClientModLaunch
   `livemap deeds`, `livemap players on|off`, `livemap fields on|off`, `livemap warning on|off`, `livemap caveheights on|off`.
 
 Do not put any other `.properties` file in the `mods` folder: the mod loader treats every one as a mod.
+
+**Downloads in this repository:** [downloads/LiveMapSklo-2.0.4.zip](downloads/LiveMapSklo-2.0.4.zip)
+(the map, on when installed) and [downloads/LivemapGui-1.1.1.zip](downloads/LivemapGui-1.1.1.zip)
+(the optional options window, below).
+
+## Live map options window 1.1.1 (optional, off by default)
+
+An extra mod in [LivemapGui](LivemapGui): "Live map options" in the game's Options menu (console:
+`livemapgui`) with every setting of `mods/livemap.properties` that players change. Needs Livemap 2.0.4
+or newer. Details: [LivemapGui/LivemapGui-README.txt](LivemapGui/LivemapGui-README.txt).
+
+It comes **turned off**: its settings file is `mods/livemapgui.properties_disabled`. To turn it on,
+rename it to `livemapgui.properties` (game closed).
 
 ## Credits
 
