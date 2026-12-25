@@ -1,17 +1,31 @@
 package com.wurmonline.client.renderer.gui;
 
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import javax.imageio.ImageIO;
 import org.gotti.wurmonline.clientmods.livehudmap.DeedData;
 import org.gotti.wurmonline.clientmods.livehudmap.LiveMap;
 import org.gotti.wurmonline.clientmods.livehudmap.MapLayer;
 import org.gotti.wurmonline.clientmods.livehudmap.renderer.RenderType;
+import org.gotti.wurmunlimited.modloader.classhooks.HookManager;
+
+import com.wurmonline.client.WurmClientBase;
 
 import com.wurmonline.client.game.World;
 import com.wurmonline.client.options.Options;
 import com.wurmonline.client.renderer.PickData;
+import com.wurmonline.client.resources.textures.IconLoader;
+import com.wurmonline.client.resources.textures.ImageTextureLoader;
 import com.wurmonline.client.resources.textures.ResourceTexture;
+import com.wurmonline.client.resources.textures.Texture;
 import com.wurmonline.client.resources.textures.ResourceTextureLoader;
 import com.wurmonline.client.renderer.gui.text.LiveMapFonts;
 
@@ -35,6 +49,13 @@ public class LiveMapWindow extends WWindow {
 	private boolean squaring = false;
 	private float appliedScale = -1f;
 
+	/** game icons on the on/off buttons: settlement token (village plan view), item icon 131 (masked head), item icon 481 (wheat) */
+	static final String DEED_ICON = "img.villageview.token";
+	static final short PLAYERS_ICON = 131;
+	static final short FIELDS_ICON = 481;
+	private BufferedImage iconImage;
+	private Texture woodTile;
+
 	public LiveMapWindow(World world) {
 		super("Livemap", true);   // the full name is too long for the small window's title bar
 		setTitle("Livemap");
@@ -43,6 +64,11 @@ public class LiveMapWindow extends WWindow {
 		this.liveMap = new LiveMap(world, 256);
 		DeedData.setOnChange(this.liveMap::setDirty);
 		resizable = true;   // the grip at the bottom right, like the chat window
+
+		if (DeedData.iconButtons) {
+			iconImage = loadIconImage();
+			if (iconImage != null) woodTile = slot(5);
+		}
 
 		buttons = new WurmArrayPanel<WButton>("Live map buttons", WurmArrayPanel.DIR_VERTICAL);
 		buttons.setInitialSize(BASE_BUTTONS, BASE, false);
@@ -106,7 +132,7 @@ public class LiveMapWindow extends WWindow {
 			}
 		}));
 		
-		deedButton = createButton("Deed", "Show or hide deeds", 5, new ButtonListener() {
+		deedButton = createButton("Deed", "Show or hide deeds", 5, () -> DeedData.mShowDeeds, new ButtonListener() {
 
 			@Override
 			public void buttonPressed(WButton p0) {
@@ -121,7 +147,7 @@ public class LiveMapWindow extends WWindow {
 		});
 		buttons.addComponent(deedButton);
 
-		playersButton = createButton("Ply", "Show or hide other players", 6, new ButtonListener() {
+		playersButton = createButton("Ply", "Show or hide other players", 6, () -> LiveMap.showPlayers, new ButtonListener() {
 
 			@Override
 			public void buttonPressed(WButton p0) {
@@ -135,7 +161,7 @@ public class LiveMapWindow extends WWindow {
 		});
 		buttons.addComponent(playersButton);
 
-		fieldsButton = createButton("Fld", "Show or hide farm field borders (yellow ripe, orange needs tending, brown only weeds)", 7, new ButtonListener() {
+		fieldsButton = createButton("Fld", "Show or hide farm field borders (yellow ripe, orange needs tending, brown only weeds)", 7, () -> LiveMap.showFields, new ButtonListener() {
 
 			@Override
 			public void buttonPressed(WButton p0) {
@@ -215,6 +241,7 @@ public class LiveMapWindow extends WWindow {
 		appliedScale = scale;
 		int widest = buttonWidth(side);
 		for (WButton b : allButtons) {
+			if (b instanceof LiveMapButton) continue;   // picture buttons: no text, sized below
 			b.text = LiveMapFonts.scaled(scale);
 			int bf = b.sizeFlags;
 			b.sizeFlags = 0;                      // a button keeps its size otherwise: let it fit the new text
@@ -229,18 +256,82 @@ public class LiveMapWindow extends WWindow {
 		for (WButton b : allButtons) {            // every button as wide as the column
 			int bf = b.sizeFlags;
 			b.sizeFlags = 0;
-			b.setSize(widest, b.height);
+			b.setSize(widest, b instanceof LiveMapButton ? widest : b.height);
 			b.sizeFlags = bf;
 		}
 	}
 
-	private WButton createButton(String label, String tooltip, int textureIndex, ButtonListener listener) 
-	{	
+	private WButton createButton(String label, String tooltip, int textureIndex, ButtonListener listener) {
+		return createButton(label, tooltip, textureIndex, null, listener);
+	}
+
+	/** a picture button when the icon sheet loaded (iconButtons=true), otherwise Snidor's text button */
+	private WButton createButton(String label, String tooltip, int textureIndex, BooleanSupplier state, ButtonListener listener) {
+		if (iconImage != null) {
+			try {
+				WButton b = null;
+				if (textureIndex < 5) {
+					b = new LiveMapButton("", tooltip, BASE_BUTTONS, BASE_BUTTONS, slot(textureIndex), listener);
+				} else {
+					Texture icon = gameIcon(textureIndex);
+					if (icon != null && woodTile != null)
+						b = new LiveMapButton("", tooltip, BASE_BUTTONS, BASE_BUTTONS, woodTile, icon, state, listener);
+				}
+				if (b != null) {
+					allButtons.add(b);
+					return b;
+				}
+			} catch (Throwable t) {
+				Logger.getLogger(LiveMapWindow.class.getName()).log(Level.WARNING, "Livemap: picture button " + label + " failed, using the text button", t);
+			}
+		}
 		final String themeName = Options.guiSkins.options[Options.guiSkins.value()].toLowerCase(Locale.ENGLISH).replace(" ", "");
 		final ResourceTexture backgroundTexture = ResourceTextureLoader.getTexture("img.gui.button.mainmenu." + themeName);
 		WButton b = new WTextureButton(label, tooltip, backgroundTexture, listener);
 		allButtons.add(b);
 		return b;
+	}
+
+	/** 32 x 32 picture number index from the top row of livemapicons.png */
+	private Texture slot(int index) {
+		return ImageTextureLoader.loadNowrapNearestTexture(iconImage.getSubimage(index * 32, 0, 32, 32), false);
+	}
+
+	/** the game's own icons for Deed (5), Ply (6), Fld (7); null when the game does not have it */
+	private static Texture gameIcon(int index) {
+		switch (index) {
+		case 5:
+			if (WurmClientBase.getResourceManager().getResource(DEED_ICON) == null) return null;
+			return ResourceTextureLoader.getNowrapLinearTexture(DEED_ICON);
+		case 6:
+			return IconLoader.getIcon(PLAYERS_ICON);
+		case 7:
+			return IconLoader.getIcon(FIELDS_ICON);
+		default:
+			return null;
+		}
+	}
+
+	/** livemapicons.png from this mod's jar (Ago's loader: the mod class loader may not see it directly) */
+	private BufferedImage loadIconImage() {
+		try {
+			URL url = this.getClass().getClassLoader().getResource("livemapicons.png");
+			if (url == null && this.getClass().getClassLoader() == HookManager.getInstance().getLoader()) {
+				url = HookManager.getInstance().getClassPool().find(LiveMapWindow.class.getName());
+				if (url != null) {
+					String path = url.toString();
+					int pos = path.lastIndexOf('!');
+					if (pos != -1) {
+						path = path.substring(0, pos) + "!/livemapicons.png";
+					}
+					url = new URL(path);
+				}
+			}
+			return url != null ? ImageIO.read(url) : null;
+		} catch (IOException e) {
+			Logger.getLogger(LiveMapWindow.class.getName()).log(Level.WARNING, "Livemap: no icon sheet, using text buttons: " + e.getMessage(), e);
+			return null;
+		}
 	}
 
 	public void closePressed()
@@ -265,7 +356,7 @@ public class LiveMapWindow extends WWindow {
 		return hud;
 	}
 	
-	/** Deed / Ply text: green = on, red = off (also after the console changes them) */
+	/** Deed / Ply / Fld: green = on, red = off (text colour on text buttons; picture buttons draw their own frame) */
 	public void updateButtonColors() {
 		if (deedButton != null) setOnOff(deedButton, DeedData.mShowDeeds);
 		if (playersButton != null) setOnOff(playersButton, LiveMap.showPlayers);

@@ -1,4 +1,4 @@
-# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.4 )
+# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.8 )
 
 A Wurm Unlimited client mod: a live map of the area around you, made for the
 [Sklotopolis](https://sklotopolis.com) servers. Fork of Snidor's LiveHudMap 1.8.6-hax-sklo,
@@ -20,6 +20,10 @@ Unofficial player mod by Axeblade, not made by the Sklotopolis staff.
   farming range.
 * **Cave ceiling heights**: hovering a cave ceiling shows its 4 corner heights, how high each corner is
   above the floor and the slope of each border, which the game itself never shows.
+* **Options window**: "Live map options" in the game's Options menu has every setting that players change. It starts closed.
+* **Other servers**: web maps by bdew, WurmMapGen and most like them can be set per server, in the window or the console.
+  The last good copy is kept for when a web map is offline.
+* Picture buttons for Deed, Ply and Fld that grow and shrink with the window (`iconButtons=false` brings back text).
 * Server map size set by itself for the ore quality; tile names on hover; cave zoom out to 64 tiles.
 
 Everything is in [Livemap-Changes-by-Axeblade.txt](Livemap-Changes-by-Axeblade.txt) and the settings
@@ -39,15 +43,14 @@ Requires [Ago's client modloader](https://github.com/ago1024/WurmClientModLaunch
 
 Do not put any other `.properties` file in the `mods` folder: the mod loader treats every one as a mod.
 
-**Downloads in this repository:** [downloads/LiveMapSklo-2.0.4.zip](downloads/LiveMapSklo-2.0.4.zip)
-(the map, on when installed) and [downloads/LivemapGui-1.1.1.zip](downloads/LivemapGui-1.1.1.zip)
-(the optional options window, below).
+**Downloads in this repository:** [downloads/LiveMapSklo-2.0.8.zip](downloads/LiveMapSklo-2.0.8.zip)
+(the map, on when installed) and [downloads/LivemapGui-1.2.0.zip](downloads/LivemapGui-1.2.0.zip)
+(the separate options window for 2.0.6 and 2.0.7, below; 2.0.8 has it built in).
 
-## Live map options window 1.1.1 (optional, off by default)
+## Live map options window 1.2.0 (separate mod, no longer needed)
 
-An extra mod in [LivemapGui](LivemapGui): "Live map options" in the game's Options menu (console:
-`livemapgui`) with every setting of `mods/livemap.properties` that players change. Needs Livemap 2.0.4
-or newer. Details: [LivemapGui/LivemapGui-README.txt](LivemapGui/LivemapGui-README.txt).
+Livemap 2.0.8 has this window built in. The separate mod in [LivemapGui](LivemapGui) is only for Livemap 2.0.6 and 2.0.7
+(console: `livemapgui`). Details: [LivemapGui/LivemapGui-README.txt](LivemapGui/LivemapGui-README.txt).
 
 It comes **turned off**: its settings file is `mods/livemapgui.properties_disabled`. To turn it on,
 rename it to `livemapgui.properties` (game closed).

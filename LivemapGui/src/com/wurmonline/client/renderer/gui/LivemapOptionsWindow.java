@@ -57,10 +57,10 @@ public final class LivemapOptionsWindow extends WWindow {
         MainMenu mainMenu = (MainMenu) field(h, "mainMenu");
         @SuppressWarnings("unchecked") List<WurmComponent> list = (List<WurmComponent>) field(h, "components");
         SavePosManager savePos = (SavePosManager) field(h, "savePosManager");
-        for (WurmComponent c : list) if (c instanceof LivemapOptionsWindow) return (LivemapOptionsWindow) c;
+        for (java.util.Map.Entry<WButton, WurmComponent> e : mainMenu.getMenuSet()) if (e.getValue() instanceof LivemapOptionsWindow) return (LivemapOptionsWindow) e.getValue();
         LivemapOptionsWindow w = new LivemapOptionsWindow(h);
         mainMenu.registerComponent(TITLE, w);
-        list.add(w);
+        // not opened here: the game opens it at login only if it was open when you last logged out (saved with its position)
         savePos.registerAndRefresh(w, "livemapoptions");
         w.enforceMinimum();
         return w;
@@ -122,12 +122,16 @@ public final class LivemapOptionsWindow extends WWindow {
         onOff("High-res map (after relog)", "hiResMap", "true: 256x256 map (default); false: 128x128. Used from the next login.");
         g.header("Deeds");
         onOff("Show deeds", "showDeeds", "Deeds green, perimeters red, from the server's deeds.json (Deed button)");
-        g.row().label("Refresh every").field("deedRefreshMinutes", 4, "Minutes between downloads of deeds.json; 0 = only at login and Reload").label("min");
+        g.row().label("Check web map every").field("deedRefreshMinutes", 5, "Minutes between downloads of the web map's files (360 = 6 hours); 0 = only at login and Refresh. The last good copies are used when it is offline").label("min");
         onOff("Daily-update warning", "deedWarning", "Tell me in the Event tab that the web map's deeds are updated once a day");
-        g.row().button("Reload deeds now", "livemap deeds: download deeds.json again", () -> { DeedData.reload(); say("Reloading deeds...", GREY); });
+        g.row().button("Refresh web map now", "livemap deeds: download the web map's files again", () -> { DeedData.reload(); say("Downloading the web map again...", GREY); });
+        g.row().label("Web map or deed file").field("deeds", 16, "This server's web map page, its folder or its deed file (deeds.json, config.json, villages.json). Empty = as built in");
+        g.row().label("Map picture").field("mapImage", 16, "Only when it is not found by itself : the full flat map, or its first tile (.../0.0.png), for the map's size and age");
+        g.row().label("Picture is").dropdown("mapType", new String[]{"auto", "full", "tiles"}, "auto", "auto : an address that ends in two zeros is the first tile. full : one picture. tiles : the address is tile 0.0");
         g.row().live(() -> {
             String s = DeedData.getLoadedServer();
-            return (s == null || s.isEmpty() ? "" : s + ": ") + DeedData.getStatus();
+            String web = DeedData.webStatus();
+            return (s == null || s.isEmpty() ? "" : s + ": ") + DeedData.getStatus() + (web.isEmpty() ? "" : ". " + web);
         }, GREY);
         g.header("Farm fields");
         onOff("Show fields", "showFields", "Borders around fields that need you: ripe, needs tending, only weeds (Fld button)");
@@ -205,16 +209,32 @@ public final class LivemapOptionsWindow extends WWindow {
 
     // =========================================================================== settings
     private static final String[][] DEFAULTS = {
-            {"hiResMap", "true"}, {"showDeeds", "true"}, {"deedRefreshMinutes", "30"}, {"deedWarning", "true"},
+            {"hiResMap", "true"}, {"showDeeds", "true"}, {"deedRefreshMinutes", "360"}, {"deedWarning", "true"},
             {"showPlayers", "true"}, {"useServerNameColours", "true"}, {"myColour", "#FF0000"}, {"playerColour", ""},
             {"allyColour", ""}, {"friendColour", ""}, {"gmColour", ""}, {"devColour", ""},
             {"myBorder", "always"}, {"playerBorder", "zoomedout"}, {"myBorderColour", "inverse"}, {"playerBorderColour", "inverse"},
             {"showFields", "true"}, {"fieldRipeColour", "#FFD900"}, {"fieldTendColour", "#FF7300"}, {"fieldWeedsColour", "#73400D"},
             {"caveHeights", "true"}};
 
+    /** these belong to the server you are on: deeds.<server>= and so on in the file */
+    private static final String[] SERVER_KEYS = {"deeds", "mapImage", "mapType"};
+    private String serverShown = "";
+
+    private static boolean forServer(String key) { return java.util.Arrays.asList(SERVER_KEYS).contains(key); }
+
+    /** on another server: its own web map settings in the boxes */
+    private void followServer() {
+        String now = DeedData.getLoadedServer();
+        if (now == null || now.equals(serverShown)) return;
+        serverShown = now;
+        for (String k : SERVER_KEYS) { vals.put(k, DeedData.getForServer(k)); Runnable r = serverSyncs.get(k); if (r != null) r.run(); }
+    }
+    private final Map<String, Runnable> serverSyncs = new LinkedHashMap<>();
+
     /** reads livemap.properties line by line (Properties would treat the # in colours and \ specially) */
     private void load() {
         for (String[] d : DEFAULTS) vals.put(d[0], d[1]);
+        for (String k : SERVER_KEYS) vals.put(k, DeedData.getForServer(k));
         java.util.Set<String> seen = new java.util.HashSet<>();
         try {
             for (String line : Files.readAllLines(FILE, StandardCharsets.UTF_8)) {
@@ -236,6 +256,13 @@ public final class LivemapOptionsWindow extends WWindow {
     /** puts one setting into the Livemap mod; false (with a message) if the text isn't understood */
     private boolean apply(String key) {
         String v = vals.get(key);
+        if (forServer(key)) {
+            if (v.equals(DeedData.getForServer(key))) return true;
+            String wrong = DeedData.setForServer(key, v);
+            if (wrong != null) { say(wrong, BAD); return false; }
+            vals.put(key, DeedData.getForServer(key));
+            return true;
+        }
         boolean b = Boolean.parseBoolean(v);
         float[] c = v.isEmpty() ? null : PlayerColors.parse(v);
         boolean bad = !v.isEmpty() && c == null;
@@ -315,6 +342,7 @@ public final class LivemapOptionsWindow extends WWindow {
         try {
             List<String> lines = new ArrayList<>(Files.readAllLines(FILE, StandardCharsets.UTF_8));
             for (Map.Entry<String, String> e : vals.entrySet()) {
+                if (forServer(e.getKey())) continue;
                 String old = e.getKey().replace("Colour", "Color");   // an older file's myColor= line becomes myColour=
                 Pattern p = Pattern.compile("\\s*(" + Pattern.quote(e.getKey()) + "|" + Pattern.quote(old) + ")\\s*=.*");
                 boolean found = false;
@@ -329,6 +357,8 @@ public final class LivemapOptionsWindow extends WWindow {
             Path tmp = Paths.get(FILE + ".part");
             Files.write(tmp, String.join("\r\n", lines).concat("\r\n").getBytes(StandardCharsets.UTF_8));
             Files.move(tmp, FILE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            if (!DeedData.getLoadedServer().isEmpty())
+                for (String k : SERVER_KEYS) if (!org.gotti.wurmonline.clientmods.livehudmap.LiveHudMapMod.saveForServer(k)) throw new java.io.IOException(k + " not written");
             say("Saved in mods/livemap.properties" + (changedHiRes() ? " (hiResMap : from the next login)" : ""), OK);
         } catch (Exception e) {
             say("Could not save mods/livemap.properties : " + e.getMessage(), BAD);
@@ -373,6 +403,7 @@ public final class LivemapOptionsWindow extends WWindow {
 
         Grid(HeadsUpDisplay hud) {
             super("Livemap options controls");
+            ticks.add(LivemapOptionsWindow.this::followServer);
             this.hud = hud;
             rowHeight = Math.max(22, text.getHeight() + 8);
         }
@@ -435,6 +466,7 @@ public final class LivemapOptionsWindow extends WWindow {
             box[0] = f;
             f.simpleInput = true;
             f.prompt = "";
+            if (forServer(key)) { f.setMaxInput(400); serverSyncs.put(key, () -> { if (!f.hasKbFocus) f.setTextMoveToEnd(vals.get(key)); }); }
             f.setText(vals.get(key));
             fieldKeys.add(new String[]{key});
             fieldBoxes.add(f);
@@ -459,6 +491,7 @@ public final class LivemapOptionsWindow extends WWindow {
                 d.setValue(Math.max(0, k));
                 last[0] = d.getValue();
             });
+            if (forServer(key)) serverSyncs.put(key, syncs.get(syncs.size() - 1));
             return add(d, text.getWidth("zoomedout") + 34, 0);
         }
 

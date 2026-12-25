@@ -1,4 +1,4 @@
-Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.4 ) - by Axeblade
+Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.8 ) - by Axeblade
 Based on Snidor's LiveHudMap 1.8.6-hax-sklo (fork of bdew's 1.8-hax of Ago's LiveHudMap).
 Every code change: https://github.com/axeblade346/LiveMapSklo/compare/master...sklotopolis-2.0
 
@@ -192,3 +192,32 @@ Other
 * Console answers for settings all look the same: "<setting> : on|off (saved in mods/livemap.properties)"
   or "(until you log out; ...)", e.g. "showFields : on", "deedWarning : off", "serversize : 2048".
 * For the optional Live map options window (livemapgui 1.1).
+
+2.0.5
+* Picture buttons are back (Ago's original icons, from livemapicons.png): zoom in, zoom out, Flat, 3D, Topo.
+* Deed, Ply and Fld use the game's own icons on a wood tile: the settlement token (the village plan icon),
+  the masked head (item icon 131) and wheat (item icon 481). On has a green frame (RGB 77,255,77, #4DFF4D),
+  off a red one (RGB 255,77,77, #FF4D4D). The hover text still says what each button does.
+* The buttons stay square and grow and shrink with the window.
+* iconButtons=false in livemap.properties brings back the text buttons. If the icon sheet or a game icon
+  cannot be loaded, that button falls back to its text button by itself.
+
+2.0.6
+* Deeds of other servers' web maps: bdew's maps (config.json), WurmMapGen (data/villages.json) and most like them.
+  deeds.<server>= may be the deed file, or just the address of the map's page or folder.
+* mapImage.<server>= may be one full picture or the first of a set of tiles (0.0.png); mapType.<server>= says which
+  (full, tiles or auto).
+* All three can be set in game for the server you are on: livemap set deeds|mapImage|mapType <address>.
+* The last good copy of the web map's files is kept in mods/livemap/webmaps and used when the web map is offline,
+  shows an error page or sends half a file. It is then tried again every half hour.
+* The web map is checked every 6 hours (deedRefreshMinutes=360, was 30); livemap deeds downloads it at once.
+* For the optional Live map options window (livemapgui 1.2).
+
+2.0.7
+* Fixed: the game did not start (no launcher window) with 2.0.5 and 2.0.6 when mods such as
+  ModSupport or Server Packs were installed: the iconButtons setting loaded the game's window classes too early.
+
+2.0.8
+* Thinner green / red borders on the Deed, Ply and Fld buttons (1 pixel, was 2 or more).
+* The Live map options window is built in: "Live map options" in the Options menu. It starts closed, and the separate
+  livemapgui mod is no longer needed.

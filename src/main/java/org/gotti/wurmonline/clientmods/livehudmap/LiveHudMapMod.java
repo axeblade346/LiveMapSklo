@@ -24,6 +24,7 @@ import org.gotti.wurmunlimited.modsupport.console.ModConsole;
 import com.wurmonline.client.game.World;
 import com.wurmonline.client.renderer.gui.HeadsUpDisplay;
 import com.wurmonline.client.renderer.gui.LiveMapWindow;
+import com.wurmonline.client.renderer.gui.LivemapOptionsWindow;
 import com.wurmonline.client.renderer.gui.MainMenu;
 import com.wurmonline.client.renderer.gui.WurmComponent;
 import com.wurmonline.client.settings.SavePosManager;
@@ -52,6 +53,18 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		{ "Infinity",     "https://web.game.sklotopolis.com/unlimited/6/deeds.json", "2048" },
 	};
 
+	/** the built-in deed file of a server, or null */
+	static String builtIn(String server) {
+		for (String[] sv : SKLO_SERVERS) if (sv[0].equals(server)) return sv[1];
+		return null;
+	}
+
+	/** deeds, mapImage or mapType of the server you are on into mods/livemap.properties (empty removes the line) */
+	public static boolean saveForServer(String key) {
+		String v = DeedData.getForServer(key);
+		return saveSetting(key + "." + DeedData.getLoadedServer().replace(' ', '_'), v.equals("auto") ? "" : v);
+	}
+
 	@Override
 	public void configure(Properties properties) {
 		hiResMap = Boolean.valueOf(properties.getProperty("hiResMap", String.valueOf(hiResMap)));
@@ -62,7 +75,7 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		Map<String, String> servers = new LinkedHashMap<>();
 		for (String[] sv : SKLO_SERVERS) servers.put(sv[0], sv[1]);
 		for (String key : properties.stringPropertyNames()) {
-			if (key.startsWith("deeds.")) {
+			if (key.startsWith("deeds.") && !properties.getProperty(key).trim().isEmpty()) {
 				servers.put(key.substring(6).replace('_', ' '), properties.getProperty(key).trim());
 			}
 		}
@@ -70,15 +83,21 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		// map sizes for the ore quality on the cave map (what the console command serversize sets)
 		Map<String, Integer> sizes = new LinkedHashMap<>();
 		for (String[] sv : SKLO_SERVERS) sizes.put(sv[0], Integer.valueOf(sv[2]));
-		java.util.Set<String> byHand = new java.util.HashSet<>();
+		java.util.Set<String> byHand = new java.util.HashSet<>(), handSizes = new java.util.HashSet<>();
 		for (String key : properties.stringPropertyNames()) {
-			if (key.startsWith("deeds.")) byHand.add(key.substring(6).replace('_', ' '));
+			if (key.startsWith("deeds.") && !properties.getProperty(key).trim().isEmpty()) byHand.add(key.substring(6).replace('_', ' '));
 			if (key.startsWith("size.")) {
+				handSizes.add(key.substring(5).replace('_', ' '));
 				try { sizes.put(key.substring(5).replace('_', ' '), Integer.valueOf(properties.getProperty(key).trim())); }
 				catch (NumberFormatException e) { logger.log(Level.WARNING, key + " is not a number"); }
 			}
 		}
 		DeedData.setSizes(sizes, byHand);
+		DeedData.setHandSizes(handSizes);
+		Map<String, String> types = new LinkedHashMap<>();
+		for (String key : properties.stringPropertyNames())
+			if (key.startsWith("mapType.")) types.put(key.substring(8).replace('_', ' '), properties.getProperty(key).trim().toLowerCase(java.util.Locale.ROOT));
+		DeedData.setTypes(types);
 		Map<String, String> images = new LinkedHashMap<>();
 		for (String key : properties.stringPropertyNames())
 			if (key.startsWith("mapImage.")) images.put(key.substring(9).replace('_', ' '), properties.getProperty(key).trim());
@@ -86,9 +105,9 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		loadDeedMapping();
 		DeedData.infinity = properties.getProperty("infinity", "auto").trim();
 		try {
-			DeedData.refreshMinutes = Integer.parseInt(properties.getProperty("deedRefreshMinutes", "30").trim());
+			DeedData.refreshMinutes = Integer.parseInt(properties.getProperty("deedRefreshMinutes", "360").trim());
 		} catch (NumberFormatException e) {
-			DeedData.refreshMinutes = 30;
+			DeedData.refreshMinutes = 360;
 		}
 
 		float[] mine = PlayerColors.parse(colourProp(properties, "myColour", ""));
@@ -109,6 +128,8 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		LiveMap.showPlayers = mShowPlayers;
 		LiveMap.showFields = Boolean.valueOf(properties.getProperty("showFields", "true").trim());
 		CaveHeights.enabled = Boolean.valueOf(properties.getProperty("caveHeights", "true").trim());
+		// never touch a window class here: it would load the game's classes before the other mods can change them
+		DeedData.iconButtons = Boolean.valueOf(properties.getProperty("iconButtons", "true").trim());
 		float[] fc;
 		if ((fc = colourSetting(properties, "fieldRipeColour")) != null) LiveMap.fieldRipeColor = fc;
 		if ((fc = colourSetting(properties, "fieldTendColour")) != null) LiveMap.fieldTendColor = fc;
@@ -180,9 +201,10 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 				if (lines.get(i).trim().matches(java.util.regex.Pattern.quote(key) + "\\s*=.*")) {
 					lines.set(i, key + "=" + value);
 					found = true;
+					if (value.isEmpty() && key.indexOf('.') > 0) lines.remove(i--);   // a server's setting taken off
 				}
 			}
-			if (!found) lines.add(key + "=" + value);
+			if (!found && !(value.isEmpty() && key.indexOf('.') > 0)) lines.add(key + "=" + value);
 			java.nio.file.Files.write(p, String.join("\r\n", lines).concat("\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
 			return true;
 		} catch (Exception e) {
@@ -373,6 +395,11 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 					
 					SavePosManager savePosManager = ReflectionUtil.getPrivateField(hud, ReflectionUtil.getField(hud.getClass(), "savePosManager"));
 					savePosManager.registerAndRefresh(mLiveMapWindow, "livemapwindow");
+					try {
+						LivemapOptionsWindow.attach(hud);
+					} catch (Exception e) {
+						logger.log(Level.WARNING, "Could not add the Live map options window", e);
+					}
 				}
 				catch (IllegalArgumentException | IllegalAccessException | ClassCastException | NoSuchFieldException e) {
 					throw new RuntimeException(e);
@@ -381,6 +408,8 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		}.run();
 	}
 	
+	private static String own(String key) { String v = DeedData.getForServer(key); return v.isEmpty() ? "as built in" : v; }
+
 	@Override
 	public boolean handleInput(String string, Boolean silent) {
 		if (string != null && string.startsWith("toggle livemap") && liveMap instanceof LiveMapWindow) {
@@ -393,6 +422,18 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 			if (a.length >= 2 && a[1].equals("deeds")) {
 				DeedData.reload();
 				hud.consoleOutput(Msg.text("reloading deeds for " + DeedData.getLoadedServer() + " (" + DeedData.getStatus() + ")"));
+			} else if (a.length >= 2 && a[1].equals("set")) {
+				// livemap set deeds|mapImage|mapType [address]: for the server you are on, kept in the file
+				String[] w = string.trim().split("\\s+", 4);
+				String key = w.length < 3 ? "" : w[2].equalsIgnoreCase("deeds") ? "deeds" : w[2].equalsIgnoreCase("mapImage") ? "mapImage" : w[2].equalsIgnoreCase("mapType") ? "mapType" : "";
+				if (key.isEmpty()) {
+					hud.consoleOutput(Msg.text("for " + DeedData.getLoadedServer() + " : deeds : " + own("deeds") + ", mapImage : " + own("mapImage") + ", mapType : " + own("mapType")
+							+ ". Change one with livemap set deeds|mapImage|mapType <address> (nothing after it = as built in)"));
+				} else {
+					String bad = DeedData.setForServer(key, w.length > 3 ? w[3] : "");
+					hud.consoleOutput(Msg.text(bad != null ? bad : key + " : " + own(key) + " for " + DeedData.getLoadedServer()
+							+ (saveForServer(key) ? " (saved in mods/livemap.properties)" : " (could not save it)")));
+				}
 			} else if (a.length >= 3 && a[1].equals("warning")) {
 				DeedData.warning = a[2].equals("on");
 				boolean saved = saveSetting("deedWarning", String.valueOf(DeedData.warning));
@@ -414,7 +455,7 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 				hud.consoleOutput(Msg.text(setting("showPlayers", LiveMap.showPlayers, null)));
 			} else {
 				hud.consoleOutput(Msg.text("server " + DeedData.getLoadedServer() + ", " + DeedData.getStatus()
-						+ ". Commands: livemap deeds (reload), livemap skillcheck, livemap players on|off, livemap fields on|off, livemap warning on|off, livemap caveheights on|off, toggle livemap"));
+						+ ", " + DeedData.webStatus() + ". Commands: livemap deeds (download the web map again), livemap set deeds|mapImage|mapType <address>, livemap skillcheck, livemap players on|off, livemap fields on|off, livemap warning on|off, livemap caveheights on|off, toggle livemap"));
 			}
 			return true;
 		} else if (string != null && string.startsWith("serversize")) {
