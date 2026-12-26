@@ -34,7 +34,7 @@ in `mods/livemap.properties`.
 Requires [Ago's client modloader](https://github.com/ago1024/WurmClientModLauncher/releases/latest).
 
 * Close the game.
-* Download `livemap.zip` from the [releases](../../releases) and extract it into your WurmLauncher
+* Download [LiveMapSklo-2.0.8.zip](https://github.com/axeblade346/livemapsklo/releases/download/2.0.8/LiveMapSklo-2.0.8.zip) from the [releases](../../releases) and extract it into your WurmLauncher
   folder (`...\steamapps\common\Wurm Unlimited\WurmLauncher`), the same as the older versions.
 * This should not be extracted directly into the mods folder as it has files that are needed outside of the mod folder.
 * The ZIP contains the files and the subfolders as needed to be extracted next to the .exe
@@ -43,8 +43,8 @@ Requires [Ago's client modloader](https://github.com/ago1024/WurmClientModLaunch
 
 Do not put any other `.properties` file in the `mods` folder: the mod loader treats every one as a mod.
 
-**Downloads in this repository:** [downloads/LiveMapSklo-2.0.8.zip](downloads/LiveMapSklo-2.0.8.zip)
-(the map, on when installed) and [downloads/LivemapGui-1.2.0.zip](downloads/LivemapGui-1.2.0.zip)
+**Downloads:** [LiveMapSklo-2.0.8.zip](https://github.com/axeblade346/livemapsklo/releases/download/2.0.8/LiveMapSklo-2.0.8.zip)
+(the map, on when installed) and [LivemapGui-1.2.0.zip](https://github.com/axeblade346/livemapsklo/releases/download/LivemapGui-1.2.0/LivemapGui-1.2.0.zip)
 (the separate options window for 2.0.6 and 2.0.7, below; 2.0.8 has it built in).
 
 ## Live map options window 1.2.0 (separate mod, no longer needed)
