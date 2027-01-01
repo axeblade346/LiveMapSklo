@@ -43,6 +43,9 @@ public class LiveMapWindow extends WWindow {
 	/** the map at its normal size, in pixels; the window can be made bigger or smaller with the grip at the bottom right */
 	static final int BASE = 256;
 	static final int BASE_BUTTONS = 32;
+	/** nine picture buttons next to the map: a little lower than wide, so they all fit */
+	static final int BUTTON_COUNT = 9;
+	static final int BASE_ROW = BASE / BUTTON_COUNT;
 	static final int MIN_SIDE = 128;
 	/** window edges and title around the map and buttons, measured after the first layout */
 	private int chromeW = 6, chromeH = 25;
@@ -174,6 +177,18 @@ public class LiveMapWindow extends WWindow {
 			}
 		});
 		buttons.addComponent(fieldsButton);
+
+		buttons.addComponent(createButton("Cave", "Refresh the cave: shows newly found veins without leaving the cave", 8, new ButtonListener() {
+
+			@Override
+			public void buttonPressed(WButton p0) {
+			}
+
+			@Override
+			public void buttonClicked(WButton p0) {
+				liveMap.refreshCaves();
+			}
+		}));
 		updateButtonColors();
 
 		liveMapView = new LiveMapView("Live map", liveMap, BASE, BASE);
@@ -256,7 +271,7 @@ public class LiveMapWindow extends WWindow {
 		for (WButton b : allButtons) {            // every button as wide as the column
 			int bf = b.sizeFlags;
 			b.sizeFlags = 0;
-			b.setSize(widest, b instanceof LiveMapButton ? widest : b.height);
+			b.setSize(widest, b instanceof LiveMapButton ? Math.min(widest, side / BUTTON_COUNT) : b.height);
 			b.sizeFlags = bf;
 		}
 	}
@@ -271,11 +286,11 @@ public class LiveMapWindow extends WWindow {
 			try {
 				WButton b = null;
 				if (textureIndex < 5) {
-					b = new LiveMapButton("", tooltip, BASE_BUTTONS, BASE_BUTTONS, slot(textureIndex), listener);
+					b = new LiveMapButton("", tooltip, BASE_BUTTONS, BASE_ROW, slot(textureIndex), listener);
 				} else {
 					Texture icon = gameIcon(textureIndex);
 					if (icon != null && woodTile != null)
-						b = new LiveMapButton("", tooltip, BASE_BUTTONS, BASE_BUTTONS, woodTile, icon, state, listener);
+						b = new LiveMapButton("", tooltip, BASE_BUTTONS, BASE_ROW, woodTile, icon, state, listener);
 				}
 				if (b != null) {
 					allButtons.add(b);
@@ -297,7 +312,28 @@ public class LiveMapWindow extends WWindow {
 		return ImageTextureLoader.loadNowrapNearestTexture(iconImage.getSubimage(index * 32, 0, 32, 32), false);
 	}
 
-	/** the game's own icons for Deed (5), Ply (6), Fld (7); null when the game does not have it */
+	/** the Cave refresh picture: a light round arrow with a dark edge, see-through around it */
+	static BufferedImage refreshPicture() {
+		BufferedImage img = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+		java.awt.Graphics2D g = img.createGraphics();
+		g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+		java.awt.geom.Arc2D arc = new java.awt.geom.Arc2D.Float(13, 13, 38, 38, 60, 285, java.awt.geom.Arc2D.OPEN);
+		java.awt.Polygon head = new java.awt.Polygon(new int[] { 37, 60, 42 }, new int[] { 3, 13, 29 }, 3);
+		for (int pass = 0; pass < 2; pass++) {
+			g.setColor(pass == 0 ? new java.awt.Color(50, 25, 5) : new java.awt.Color(255, 240, 200));
+			g.setStroke(new java.awt.BasicStroke(pass == 0 ? 14 : 7, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+			g.draw(arc);
+			g.fill(head);
+			if (pass == 0) {
+				g.setStroke(new java.awt.BasicStroke(7, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+				g.draw(head);
+			}
+		}
+		g.dispose();
+		return img;
+	}
+
+	/** the game's own icons for Deed (5), Ply (6), Fld (7) and our own for Cave (8); null when the game does not have it */
 	private static Texture gameIcon(int index) {
 		switch (index) {
 		case 5:
@@ -307,6 +343,8 @@ public class LiveMapWindow extends WWindow {
 			return IconLoader.getIcon(PLAYERS_ICON);
 		case 7:
 			return IconLoader.getIcon(FIELDS_ICON);
+		case 8:
+			return ImageTextureLoader.loadNowrapNearestTexture(refreshPicture(), false);
 		default:
 			return null;
 		}

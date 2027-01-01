@@ -1,4 +1,4 @@
-# Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.8 )
+# Livemap HUD for Sklotopolis ( SkillHax V#: 2.3.0 )
 
 A Wurm Unlimited client mod: a live map of the area around you, made for the
 [Sklotopolis](https://sklotopolis.com) servers. Fork of Snidor's LiveHudMap 1.8.6-hax-sklo,
@@ -20,7 +20,14 @@ Unofficial player mod by Axeblade, not made by the Sklotopolis staff.
   farming range.
 * **Cave ceiling heights**: hovering a cave ceiling shows its 4 corner heights, how high each corner is
   above the floor and the slope of each border, which the game itself never shows.
-* **Options window**: "Live map options" in the game's Options menu has every setting that players change. It starts closed.
+* **Cave refresh** (new): newly found veins show without leaving the cave. The round arrow button asks the server for the cave
+  around you again, and it also happens by itself when you break a wall and every 2 minutes while you are in a cave. Needs
+  [SkloGraphics](https://gitlab.com/Dominikk/SkloGraphics) on your side and on the server (Sklotopolis has it). To turn the automatic one off: Live map options > Caves.
+* **How much ore is left** (new): prospecting a vein adds the amount behind the game's line in the Event tab, for example
+  "Only a few weeks mining remain here. (between 5000 and 10000)". The ranges are those on Wurmpedia.
+* **Options window**: "Live map options" in the game's Options menu has every setting that players change. It is built in, needs no other
+  mod, and starts closed. If you also have one of Axeblade's mods with the shared settings list, such as Lighthouse 1.2.1, you
+  find it under main menu > Mod settings.
 * **Other servers**: web maps by bdew, WurmMapGen and most like them can be set per server, in the window or the console.
   The last good copy is kept for when a web map is offline.
 * Picture buttons for Deed, Ply and Fld that grow and shrink with the window (`iconButtons=false` brings back text).
@@ -34,22 +41,25 @@ in `mods/livemap.properties`.
 Requires [Ago's client modloader](https://github.com/ago1024/WurmClientModLauncher/releases/latest).
 
 * Close the game.
-* Download [LiveMapSklo-2.0.8.zip](https://github.com/axeblade346/livemapsklo/releases/download/2.0.8/LiveMapSklo-2.0.8.zip) from the [releases](../../releases) and extract it into your WurmLauncher
+* Download [LiveMapSklo-2.3.0.zip](https://github.com/axeblade346/livemapsklo/raw/master/downloads/LiveMapSklo-2.3.0.zip) from the [releases](../../releases) and extract it into your WurmLauncher
   folder (`...\steamapps\common\Wurm Unlimited\WurmLauncher`), the same as the older versions.
 * This should not be extracted directly into the mods folder as it has files that are needed outside of the mod folder.
 * The ZIP contains the files and the subfolders as needed to be extracted next to the .exe
+* Updating: replacing `mods/livemap.properties` resets your settings. To keep them, leave your own file there; new settings then use
+  their defaults.
 * In game: `toggle livemap` opens the map. Console (F1): `livemap`, `livemap skillcheck`,
-  `livemap deeds`, `livemap players on|off`, `livemap fields on|off`, `livemap warning on|off`, `livemap caveheights on|off`.
+  `livemap deeds`, `livemap players on|off`, `livemap fields on|off`, `livemap warning on|off`, `livemap caveheights on|off`,
+  `livemap refresh`, `livemap autorefresh on|off`.
 
 Do not put any other `.properties` file in the `mods` folder: the mod loader treats every one as a mod.
 
-**Downloads:** [LiveMapSklo-2.0.8.zip](https://github.com/axeblade346/livemapsklo/releases/download/2.0.8/LiveMapSklo-2.0.8.zip)
+**Downloads:** [LiveMapSklo-2.3.0.zip](https://github.com/axeblade346/livemapsklo/raw/master/downloads/LiveMapSklo-2.3.0.zip)
 (the map, on when installed) and [LivemapGui-1.2.0.zip](https://github.com/axeblade346/livemapsklo/releases/download/LivemapGui-1.2.0/LivemapGui-1.2.0.zip)
-(the separate options window for 2.0.6 and 2.0.7, below; 2.0.8 has it built in).
+(the separate options window for 2.0.6 and 2.0.7, below; 2.0.8 and newer have it built in).
 
 ## Live map options window 1.2.0 (separate mod, no longer needed)
 
-Livemap 2.0.8 has this window built in. The separate mod in [LivemapGui](LivemapGui) is only for Livemap 2.0.6 and 2.0.7
+Livemap 2.0.8 and newer have this window built in. The separate mod in [LivemapGui](LivemapGui) is only for Livemap 2.0.6 and 2.0.7
 (console: `livemapgui`). Details: [LivemapGui/LivemapGui-README.txt](LivemapGui/LivemapGui-README.txt).
 
 It comes **turned off**: its settings file is `mods/livemapgui.properties_disabled`. To turn it on,

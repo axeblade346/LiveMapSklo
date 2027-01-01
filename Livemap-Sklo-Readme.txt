@@ -1,4 +1,4 @@
-Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.8 ) - by Axeblade
+Livemap HUD for Sklotopolis ( SkillHax V#: 2.3.0 ) - by Axeblade
 A fork of Snidor's LiveHudMap 1.8.6-hax-sklo (bdew's 1.8-hax of Ago's LiveHudMap).
 Based on the work of Ago, bdew and Snidor.
 Credits : MightyPiggie for adding the Infinity maps. Spike for fixing the deed issue.
@@ -15,5 +15,6 @@ Install: close the game, then extract this zip into your WurmLauncher folder
 Do not put any other .properties file in the mods folder: the mod loader treats every one as a mod.
 
 In game: "toggle livemap" opens the map. Drag the grip at its bottom right to make it bigger or smaller. Console (F1): livemap, livemap deeds, livemap skillcheck,
-livemap players on|off, livemap fields on|off, livemap warning on|off, livemap caveheights on|off, serversize <n>.
-What changed: Livemap-Changes-by-Axeblade.txt. Source: livemap-source.zip.
+livemap players on|off, livemap fields on|off, livemap warning on|off, livemap caveheights on|off,
+livemap refresh, livemap autorefresh on|off, serversize <n>. All settings: Live map options in the Options menu (built in).
+What changed: Livemap-Changes-by-Axeblade.txt. Source: https://github.com/axeblade346/livemapsklo

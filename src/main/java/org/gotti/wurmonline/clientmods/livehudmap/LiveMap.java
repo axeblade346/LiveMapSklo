@@ -162,6 +162,12 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 		dirty = true;
 	}
 
+	/** the Cave refresh button: ask for the cave again and say so in the Event tab */
+	public void refreshCaves() {
+		String line = CaveRefresh.start(world);
+		if (world.getHud() != null) world.getHud().textMessage(":Event", 0.6f, 0.85f, 1.0f, Msg.text(line));
+	}
+
 	public void zoomIn() {
 		getLayer().zoomIn();
 		dirty = true;
@@ -310,6 +316,7 @@ public class LiveMap implements TerrainChangeListener, CaveBufferChangeListener 
 
 	@Override
 	public void caveChanged(int paramInt1, int paramInt2, int paramInt3, int paramInt4, boolean paramBoolean) {
+		CaveRefresh.dataReceived();
 		dirty = true;
 	}
 

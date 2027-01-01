@@ -1,4 +1,4 @@
-Livemap HUD for Sklotopolis ( SkillHax V#: 2.0.8 ) - by Axeblade
+Livemap HUD for Sklotopolis ( SkillHax V#: 2.3.0 ) - by Axeblade
 Based on Snidor's LiveHudMap 1.8.6-hax-sklo (fork of bdew's 1.8-hax of Ago's LiveHudMap).
 Every code change: https://github.com/axeblade346/LiveMapSklo/compare/master...sklotopolis-2.0
 
@@ -7,6 +7,28 @@ Credits : MightyPiggie for adding the Infinity maps (1.8.7 fork, https://github.
 Spike for fixing the deed issue.
 Axeblade's note : Due to the way I implemented the deeds and server detection none of their code was
 used, but they should still get credit for their work.
+
+New in 2.3.0
+* Prospecting a vein now says how many times it can still be mined, behind the line in the Event tab, for example
+  "Only a few weeks mining remain here. (between 5000 and 10000)". All six lines, with the ranges from Wurmpedia.
+
+New in 2.2.1
+* Automatic cave refresh: newly found veins appear by themselves. It runs when the Event tab says "The wall breaks!"
+  (walls broken quickly after each other share one refresh per 10 seconds, with one more after the last wall), and every
+  2 minutes while you are in a cave. The Event tab only says something when it found new veins. Live map options >
+  Caves, or livemap autorefresh on|off; autoCaveRefreshSeconds sets the 2 minutes (30 or more). The button still
+  works. Needs SkloGraphics on your side and on the server, like the button.
+
+New in 2.1.0
+* Cave refresh: a round arrow button (text button: Cave) and the console command livemap refresh. Newly found veins show
+  without leaving the cave. It asks the server for the cave around you again, the same request SkloGraphics sends at
+  login, so it needs SkloGraphics on your side and on the server; anywhere else only the picture is drawn again. The
+  Event tab says how many new vein tiles were found. Once every 10 seconds. Your prospecting range still applies.
+* The picture buttons are a little lower, so all nine fit next to the map.
+
+New in 2.0.9
+* Live map options also has Enemies (hostileColour), Picture buttons (iconButtons, after relog) and Infinity is
+  unlimited/ (infinity). Every setting of livemap.properties for players is now in the window.
 
 Deeds
 * Work again: deeds.json is read as JSON (the old reader cut the file at a fixed place and split

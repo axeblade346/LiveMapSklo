@@ -120,6 +120,16 @@ public class MapRendererCave extends AbstractCaveRenderer {
 		return tile;
 	}
 
+	/** the ores and special rock the map shows in an area (within prospecting range), as y << 32 | x */
+	public java.util.List<Long> shownVeins(int xo, int yo, int w) {
+		java.util.List<Long> out = new java.util.ArrayList<>();
+		computeDistances(xo, yo, w);
+		for (int y = Math.max(0, yo); y < yo + w; y++)
+			for (int x = Math.max(0, xo); x < xo + w; x++)
+				if (isDetail(getTileType(x, y)) && inRange(x, y)) out.add((long) y << 32 | x);
+		return out;
+	}
+
 	/** the walls whose type depends on prospecting */
 	private static boolean isDetail(Tile t) {
 		return t != null && (t.isOreCave() || t == Tile.TILE_CAVE_WALL_SANDSTONE || t == Tile.TILE_CAVE_WALL_ROCKSALT

@@ -6,6 +6,7 @@ import com.wurmonline.client.resources.textures.ResourceTexture;
 import com.wurmonline.client.resources.textures.ResourceTextureLoader;
 import com.wurmonline.client.settings.SavePosManager;
 import org.gotti.wurmonline.clientmods.livehudmap.CaveHeights;
+import org.gotti.wurmonline.clientmods.livehudmap.CaveRefresh;
 import org.gotti.wurmonline.clientmods.livehudmap.DeedData;
 import org.gotti.wurmonline.clientmods.livehudmap.LiveMap;
 import org.gotti.wurmonline.clientmods.livehudmap.PlayerColors;
@@ -120,6 +121,7 @@ public final class LivemapOptionsWindow extends WWindow {
         Grid g = grid;
         g.col(0).header("Map");
         onOff("High-res map (after relog)", "hiResMap", "true: 256x256 map (default); false: 128x128. Used from the next login.");
+        onOff("Picture buttons (after relog)", "iconButtons", "Pictures on the map's buttons; Off = words. Used from the next login.");
         g.header("Deeds");
         onOff("Show deeds", "showDeeds", "Deeds green, perimeters red, from the server's deeds.json (Deed button)");
         g.row().label("Check web map every").field("deedRefreshMinutes", 5, "Minutes between downloads of the web map's files (360 = 6 hours); 0 = only at login and Refresh. The last good copies are used when it is offline").label("min");
@@ -128,6 +130,7 @@ public final class LivemapOptionsWindow extends WWindow {
         g.row().label("Web map or deed file").field("deeds", 16, "This server's web map page, its folder or its deed file (deeds.json, config.json, villages.json). Empty = as built in");
         g.row().label("Map picture").field("mapImage", 16, "Only when it is not found by itself : the full flat map, or its first tile (.../0.0.png), for the map's size and age");
         g.row().label("Picture is").dropdown("mapType", new String[]{"auto", "full", "tiles"}, "auto", "auto : an address that ends in two zeros is the first tile. full : one picture. tiles : the address is tile 0.0");
+        g.row().label("Infinity is unlimited/").field("infinity", 5, "Sklotopolis only : the number at the end of Infinity's web map address. auto = found by itself. Old Infinity is one lower");
         g.row().live(() -> {
             String s = DeedData.getLoadedServer();
             String web = DeedData.webStatus();
@@ -140,6 +143,8 @@ public final class LivemapOptionsWindow extends WWindow {
         colour("Only weeds", "fieldWeedsColour", "#73400D", "Fields with only weeds");
         g.header("Caves");
         onOff("Ceiling heights on hover", "caveHeights", "Hovering a cave ceiling shows its corner heights and slopes");
+        onOff("Find new veins by itself", "autoCaveRefresh", "Refreshes the cave when you break a wall, and every so often while you are in a cave. Needs SkloGraphics, also on the server");
+        g.row().label("Also every").field("autoCaveRefreshSeconds", 5, "Seconds between the timed cave refreshes, 30 or more (120 = 2 minutes). A broken wall does not wait for it").label("sec");
 
         g.col(1).header("Players");
         onOff("Show players", "showPlayers", "Other players in local range, one tile big; name on hover (Ply button)");
@@ -149,6 +154,7 @@ public final class LivemapOptionsWindow extends WWindow {
         colour("Everyone else", "playerColour", "", "Other players not in a group below");
         colour("Citizens / alliance", "allyColour", "", "Your settlement's citizens and alliance members");
         colour("Friends", "friendColour", "", "Players on your friends list");
+        colour("Enemies", "hostileColour", "", "Players of a kingdom or village at war with yours");
         colour("GM / Arch GM", "gmColour", "", "GM avatars (GMs and Arch GMs look the same)");
         colour("Dev", "devColour", "", "The server's owner and developer accounts");
         g.header("Dot borders");
@@ -203,6 +209,7 @@ public final class LivemapOptionsWindow extends WWindow {
             case "useServerNameColours": return PlayerColors.useServerNameColors;
             case "showFields": return LiveMap.showFields;
             case "caveHeights": return CaveHeights.enabled;
+            case "autoCaveRefresh": return CaveRefresh.auto;
             default: return null;
         }
     }
@@ -211,10 +218,10 @@ public final class LivemapOptionsWindow extends WWindow {
     private static final String[][] DEFAULTS = {
             {"hiResMap", "true"}, {"showDeeds", "true"}, {"deedRefreshMinutes", "360"}, {"deedWarning", "true"},
             {"showPlayers", "true"}, {"useServerNameColours", "true"}, {"myColour", "#FF0000"}, {"playerColour", ""},
-            {"allyColour", ""}, {"friendColour", ""}, {"gmColour", ""}, {"devColour", ""},
+            {"allyColour", ""}, {"friendColour", ""}, {"hostileColour", ""}, {"iconButtons", "true"}, {"infinity", "auto"}, {"gmColour", ""}, {"devColour", ""},
             {"myBorder", "always"}, {"playerBorder", "zoomedout"}, {"myBorderColour", "inverse"}, {"playerBorderColour", "inverse"},
             {"showFields", "true"}, {"fieldRipeColour", "#FFD900"}, {"fieldTendColour", "#FF7300"}, {"fieldWeedsColour", "#73400D"},
-            {"caveHeights", "true"}};
+            {"caveHeights", "true"}, {"autoCaveRefresh", "true"}, {"autoCaveRefreshSeconds", "120"}};
 
     /** these belong to the server you are on: deeds.<server>= and so on in the file */
     private static final String[] SERVER_KEYS = {"deeds", "mapImage", "mapType"};
@@ -268,6 +275,16 @@ public final class LivemapOptionsWindow extends WWindow {
         boolean bad = !v.isEmpty() && c == null;
         switch (key) {
             case "hiResMap": return true;   // only read at start-up
+            case "iconButtons": DeedData.iconButtons = b; return true;   // the map makes its buttons at login
+            case "infinity": {
+                String n = v.isEmpty() || v.equalsIgnoreCase("auto") ? "auto" : v;
+                if (!n.matches("auto|[1-9][0-9]{0,2}")) { say(key + " : auto or a number from 1 to 999", BAD); return false; }
+                vals.put(key, n);
+                if (n.equals(DeedData.infinity)) return true;
+                DeedData.infinity = n;
+                DeedData.reload();
+                break;
+            }
             case "showDeeds": DeedData.mShowDeeds = b; break;
             case "deedRefreshMinutes":
                 try { DeedData.refreshMinutes = Math.max(0, Integer.parseInt(v)); }
@@ -280,6 +297,7 @@ public final class LivemapOptionsWindow extends WWindow {
             case "playerColour": if (bad) return badColour(key); PlayerColors.neutralColor = c; break;
             case "allyColour": if (bad) return badColour(key); PlayerColors.allyColor = c; break;
             case "friendColour": if (bad) return badColour(key); PlayerColors.friendColor = c; break;
+            case "hostileColour": if (bad) return badColour(key); PlayerColors.hostileColor = c; break;
             case "gmColour": if (bad) return badColour(key); PlayerColors.gmColor = c; break;
             case "devColour": if (bad) return badColour(key); PlayerColors.devColor = c; break;
             case "myBorder": LiveMap.myBorder = v; break;
@@ -296,6 +314,14 @@ public final class LivemapOptionsWindow extends WWindow {
             case "fieldTendColour": if (bad) return badColour(key); LiveMap.fieldTendColor = c != null ? c : new float[]{1f, 0.45f, 0f}; break;
             case "fieldWeedsColour": if (bad) return badColour(key); LiveMap.fieldWeedsColor = c != null ? c : new float[]{0.45f, 0.25f, 0.05f}; break;
             case "caveHeights": CaveHeights.enabled = b; break;
+            case "autoCaveRefresh": CaveRefresh.auto = b; break;
+            case "autoCaveRefreshSeconds":
+                try {
+                    int n = Integer.parseInt(v);
+                    if (n < CaveRefresh.MIN_SECONDS) throw new NumberFormatException();
+                    CaveRefresh.autoSeconds = n;
+                } catch (NumberFormatException e) { say(key + " : a number of seconds, " + CaveRefresh.MIN_SECONDS + " or more", BAD); return false; }
+                break;
             default: return true;
         }
         redraw();

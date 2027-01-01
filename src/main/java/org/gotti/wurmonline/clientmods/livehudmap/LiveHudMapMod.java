@@ -128,6 +128,12 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		LiveMap.showPlayers = mShowPlayers;
 		LiveMap.showFields = Boolean.valueOf(properties.getProperty("showFields", "true").trim());
 		CaveHeights.enabled = Boolean.valueOf(properties.getProperty("caveHeights", "true").trim());
+		CaveRefresh.auto = Boolean.valueOf(properties.getProperty("autoCaveRefresh", "true").trim());
+		try {
+			CaveRefresh.autoSeconds = Math.max(CaveRefresh.MIN_SECONDS, Integer.parseInt(properties.getProperty("autoCaveRefreshSeconds", "120").trim()));
+		} catch (NumberFormatException e) {
+			CaveRefresh.autoSeconds = 120;
+		}
 		// never touch a window class here: it would load the game's classes before the other mods can change them
 		DeedData.iconButtons = Boolean.valueOf(properties.getProperty("iconButtons", "true").trim());
 		float[] fc;
@@ -260,6 +266,24 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 		} catch (Throwable t) {
 			logger.log(Level.WARNING, "the map's mouse-over text keeps the game's size: " + t, t);
 		}
+		// "The wall breaks!" starts an automatic cave refresh (CaveRefresh)
+		try {
+			javassist.CtClass hud = HookManager.getInstance().getClassPool().get("com.wurmonline.client.renderer.gui.HeadsUpDisplay");
+			String call = "org.gotti.wurmonline.clientmods.livehudmap.CaveRefresh.message(";
+			hud.getMethod("textMessage", "(Ljava/lang/String;FFFLjava/lang/String;)V").insertBefore(call + "$1, $5);");
+			hud.getMethod("textMessage", "(Ljava/lang/String;Ljava/util/List;)V").insertBefore(call + "$1, $2);");
+		} catch (Throwable t) {
+			logger.log(Level.WARNING, "no cave refresh when a wall breaks: " + t, t);
+		}
+		// how much ore is left, behind the prospecting line (VeinAmount)
+		try {
+			javassist.CtClass hud = HookManager.getInstance().getClassPool().get("com.wurmonline.client.renderer.gui.HeadsUpDisplay");
+			String call = "org.gotti.wurmonline.clientmods.livehudmap.VeinAmount.add(";
+			hud.getMethod("textMessage", "(Ljava/lang/String;FFFLjava/lang/String;)V").insertBefore("$5 = " + call + "$1, $5);");
+			hud.getMethod("textMessage", "(Ljava/lang/String;Ljava/util/List;)V").insertBefore("$2 = " + call + "$1, $2);");
+		} catch (Throwable t) {
+			logger.log(Level.WARNING, "no amounts behind the prospecting lines: " + t, t);
+		}
 		// cave ceiling heights in the ceiling's mouse-over (CaveHeights)
 		try {
 			javassist.CtClass picker = HookManager.getInstance().getClassPool().get("com.wurmonline.client.renderer.cave.CaveWallPicker");
@@ -362,6 +386,8 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 			if (notice != null) hud.textMessage(":Event", 0.6f, 0.85f, 1.0f, Msg.text(notice));
 			String skills = Skills.tick(w);
 			if (skills != null) hud.consoleOutput(Msg.text(skills));
+			String cave = CaveRefresh.tick(w);
+			if (cave != null) hud.textMessage(":Event", 0.6f, 0.85f, 1.0f, Msg.text(cave));
 			String size = DeedData.takeSizeNotice();
 			if (size != null) hud.consoleOutput(Msg.text(size));
 			// the first time in a cave each session: the shorter local range there is the game, not the map
@@ -384,6 +410,7 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 					World world = ReflectionUtil.getPrivateField(hud, ReflectionUtil.getField(hud.getClass(), "world"));
 		
 					gameWorld = world;
+					CaveRefresh.reset();
 					mLiveMapWindow = new LiveMapWindow(world);
 					liveMap = mLiveMapWindow;
 		
@@ -422,6 +449,12 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 			if (a.length >= 2 && a[1].equals("deeds")) {
 				DeedData.reload();
 				hud.consoleOutput(Msg.text("reloading deeds for " + DeedData.getLoadedServer() + " (" + DeedData.getStatus() + ")"));
+			} else if (a.length >= 3 && a[1].equals("autorefresh")) {
+				CaveRefresh.auto = a[2].equals("on");
+				boolean saved = saveSetting("autoCaveRefresh", String.valueOf(CaveRefresh.auto));
+				hud.consoleOutput(Msg.text(setting("autoCaveRefresh", CaveRefresh.auto, saved)));
+			} else if (a.length >= 2 && a[1].equals("refresh")) {
+				((LiveMapWindow) liveMap).getLiveMap().refreshCaves();
 			} else if (a.length >= 2 && a[1].equals("set")) {
 				// livemap set deeds|mapImage|mapType [address]: for the server you are on, kept in the file
 				String[] w = string.trim().split("\\s+", 4);
@@ -455,7 +488,7 @@ public class LiveHudMapMod implements WurmClientMod, Initable, PreInitable, Conf
 				hud.consoleOutput(Msg.text(setting("showPlayers", LiveMap.showPlayers, null)));
 			} else {
 				hud.consoleOutput(Msg.text("server " + DeedData.getLoadedServer() + ", " + DeedData.getStatus()
-						+ ", " + DeedData.webStatus() + ". Commands: livemap deeds (download the web map again), livemap set deeds|mapImage|mapType <address>, livemap skillcheck, livemap players on|off, livemap fields on|off, livemap warning on|off, livemap caveheights on|off, toggle livemap"));
+						+ ", " + DeedData.webStatus() + ". Commands: livemap deeds (download the web map again), livemap set deeds|mapImage|mapType <address>, livemap skillcheck, livemap refresh (the cave around you), livemap autorefresh on|off, livemap players on|off, livemap fields on|off, livemap warning on|off, livemap caveheights on|off, toggle livemap"));
 			}
 			return true;
 		} else if (string != null && string.startsWith("serversize")) {

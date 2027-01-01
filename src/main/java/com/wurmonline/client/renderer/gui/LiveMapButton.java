@@ -52,7 +52,8 @@ public class LiveMapButton extends WButton {
 			if (this.icon != null) {
 				// 3 of 32 pixels free on each side, so the wood shows around the icon
 				int inset = Math.max(1, Math.round(this.width * 3f / 32f));
-				this.drawTexture(queue, this.icon, r2, g2, b2, 1.0f, this.x + inset, this.y + inset, this.width - 2 * inset, this.height - 2 * inset, 0, 0, 256, 256);
+				int size = Math.min(this.width, this.height) - 2 * inset;   // square, in the middle
+				this.drawTexture(queue, this.icon, r2, g2, b2, 1.0f, this.x + (this.width - size) / 2, this.y + (this.height - size) / 2, size, size, 0, 0, 256, 256);
 			}
 			if (this.state != null) {
 				boolean on = this.state.getAsBoolean();
